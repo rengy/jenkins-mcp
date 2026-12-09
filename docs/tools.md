@@ -12,8 +12,8 @@
 
 | 状态 | 工具 |
 |:---|:---|
-| ✅ 已实现（2） | `jenkins_list_environments`、`jenkins_probe_environment` |
-| ⏳ 规划中 | 其余 22 个（jobs/builds/artifacts/queue/nodes/admin） |
+| ✅ 已实现（13） | `list_environments`、`probe_environment`；`list_projects`、`list_jobs`、`search_jobs`、`get_job`、`get_job_parameters`、`get_job_env`；`list_builds`、`get_build`、`get_build_log`、`get_build_stages`、`get_build_tests` |
+| ⏳ 规划中 | `get_job_config`、`trigger_build`、`stop_build`、`list_artifacts`、`download_artifact`、`list_queue`、`cancel_queue_item`、`list_nodes`、`get_node`、`list_plugins`、`get_system_info` |
 
 > 本文其余部分是完整契约（24 个），已实现工具的行为以代码与验收记录为准。
 

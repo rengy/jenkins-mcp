@@ -9,23 +9,24 @@ const env = {
 };
 
 describe('工具注册', () => {
-  it('默认注册 discovery 的两个工具', () => {
+  it('默认注册 discovery/jobs/builds 的 13 个工具', () => {
     const { config } = loadConfig({}, env);
-    expect(selectTools(config).map((tool) => tool.name)).toEqual([
-      'jenkins_list_environments',
-      'jenkins_probe_environment',
-    ]);
-    expect(toolManifest(config)).toHaveLength(2);
+    const names = selectTools(config).map((tool) => tool.name);
+    expect(names).toHaveLength(13);
+    expect(names.slice(0, 2)).toEqual(['jenkins_list_environments', 'jenkins_probe_environment']);
+    expect(names).toContain('jenkins_list_jobs');
+    expect(names).toContain('jenkins_get_build_log');
+    expect(names).not.toContain('jenkins_trigger_build');
   });
 
-  it('toolsets 不含 discovery 时为空', () => {
+  it('toolsets 只留 jobs 时注册 6 个', () => {
     const { config } = loadConfig({ toolsets: ['jobs'] }, env);
-    expect(selectTools(config)).toEqual([]);
+    expect(selectTools(config)).toHaveLength(6);
   });
 
-  it('read-only 模式同样可见（两个工具都是只读）', () => {
+  it('read-only 模式与 standard 一样可见（当前全是只读工具）', () => {
     const { config } = loadConfig({ mode: 'read-only' }, env);
-    expect(selectTools(config)).toHaveLength(2);
+    expect(selectTools(config)).toHaveLength(13);
   });
 
   it('清单包含注解与 toolset', () => {
@@ -33,5 +34,7 @@ describe('工具注册', () => {
     const manifest = toolManifest(config);
     expect(manifest[0]?.toolset).toBe('discovery');
     expect(manifest[0]?.annotations.readOnlyHint).toBe(true);
+    const jobs = manifest.filter((item) => item.toolset === 'jobs');
+    expect(jobs).toHaveLength(6);
   });
 });

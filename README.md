@@ -3,8 +3,8 @@
 把 Jenkins 的 REST API 收敛成一组契约稳定、按环境隔离、按风险分级的 MCP 工具：
 既能 `npx` 本地起，也能内网 HTTP 常驻给团队共用；兼容 2.387.1 / 2.479.1 / 2.58x+。
 
-> **当前状态：M1 已完成（0.1.0）**。已实现配置/多环境/双传输 + 2 个 discovery 工具，
-> 34 个单测通过，并在开发环境（2.479.1）真机跑通 probe。验收记录见 [docs/m1-acceptance.md](docs/m1-acceptance.md)。
+> **当前状态：M2 已完成（0.2.0）**。13 个只读工具（环境 2 + 任务 6 + 构建 5），47 个单测通过，
+> 并在开发环境（2.479.1）真机跑通全部调用。验收记录：[M1](docs/m1-acceptance.md) · [M2](docs/m2-acceptance.md)。
 
 ## 设计文档
 
@@ -17,6 +17,7 @@
 | [docs/dependencies.md](docs/dependencies.md) | 三方依赖：运行时 6 个、开发 8 个、不引入清单、出品方与发布坐标 |
 | [docs/configuration.md](docs/configuration.md) | 配置与多环境：启动必填项、全部环境变量、配置文件、解析算法、隔离与缓存 |
 | [docs/m1-acceptance.md](docs/m1-acceptance.md) | M1 验收记录：构建/测试/真机探测/stdio/HTTP 的实测结果 |
+| [docs/m2-acceptance.md](docs/m2-acceptance.md) | M2 验收记录：13 个工具的实测耗时、日志分块、降级行为 |
 
 ## 目标环境
 
@@ -28,16 +29,21 @@
 
 ## 能力概览
 
-**已实现（M1）**
+**已实现（M2）**
 
 - 多环境：`JENKINS_MCP_BASE_URL/USER/API_TOKEN`（默认环境）与 `JENKINS_MCP_{ENV}_*`（自定义环境）自动发现
 - 双传输：stdio 与 Streamable HTTP（`POST /mcp`、`GET /healthz`、Bearer 鉴权）
-- 2 个工具：`jenkins_list_environments`、`jenkins_probe_environment`
+- 13 个工具：
+  - discovery 2：`list_environments`、`probe_environment`
+  - jobs 6：`list_projects`、`list_jobs`、`search_jobs`、`get_job`、`get_job_parameters`、`get_job_env`
+  - builds 5：`list_builds`、`get_build`、`get_build_log`、`get_build_stages`、`get_build_tests`
+- 日志：`X-Text-Size` 游标、console notes 剥离、tail 自适应窗口、search 走 `consoleText`
 - 自检：`--dry-run`、`--print-tools`、`--probe-env <name>`
 
-**规划（M2+）**
+**规划（M3+）**
 
-- 任务与构建只读工具（13 个），随后是写操作与产物/队列/节点
+- 写操作：`trigger_build`、`stop_build`、`cancel_queue_item`（参数校验 + dryRun + 确认令牌）
+- 剩余只读：`get_job_config`、`list_artifacts`、`download_artifact`、`list_queue`、`list_nodes`、`get_node`、`list_plugins`、`get_system_info`
 - 三档模式：全量 18 / 21 / 24；默认 5 组（discovery/jobs/builds/artifacts/queue）下 16 / 19 / 19
 - 版本适配：`X-Jenkins` 定档 + 插件能力探测 + 缺失降级，不写版本分支
 - 日志：默认只取尾部，服务端检索；游标用 `X-Text-Size` 原始偏移，返回 `nextStart`

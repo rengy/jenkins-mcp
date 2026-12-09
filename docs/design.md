@@ -3,7 +3,7 @@
 | 项 | 内容 |
 |:---|:---|
 | 文档版本 | v0.2（设计评审稿，未开始编码） |
-| 状态 | M1 已完成（2026-12-09）：配置/多环境/双传输 + 2 个 discovery 工具，34 测试通过，真机 probe 打通 |
+| 状态 | M2 已完成（2026-12-09）：13 个只读工具，47 测试通过，真机全部调用打通 |
 | 日期 | 2026-12-09 |
 | 目标仓库 | `git.fzyun.io/media/bdc/mbd/ai-agent/jenkins-mcp` |
 | 架构参考 | `workspace/mcp-servers/exchange-owa-mcp`（分层、双传输、配置、错误模型） |
@@ -403,7 +403,7 @@ jenkins-mcp/
 ├── Dockerfile
 ├── README.md / CHANGELOG.md / LICENSE
 ├── .github/workflows/{ci.yml,publish.yml}
-├── docs/{design.md,tools.md,compat.md,dependencies.md,configuration.md,api-mapping.md,m1-acceptance.md,deploy.md}
+├── docs/{design.md,tools.md,compat.md,dependencies.md,configuration.md,api-mapping.md,m1-acceptance.md,m2-acceptance.md,deploy.md}
 ├── src/
 │   ├── index.ts cli.ts server.ts app.ts instructions.ts
 │   ├── config/{schema.ts,load.ts,secrets.ts,environments.ts}
@@ -916,7 +916,7 @@ CI 跑 Node 22 / 24；契约测试固定跑三套夹具；`--probe-env` 冒烟�
 |:---|:---|:---|:---:|
 | M0 | 设计评审（本轮） | 三份文档 + 待确认清单 | — |
 | M1 | 骨架：配置/多环境/双传输/错误模型 + `discovery` 2 工具 | ✅ 已交付（34 测试，真机 probe 打通，见 [`m1-acceptance.md`](./m1-acceptance.md)） | 1.5 人日 |
-| M2 | 只读主链：`jobs` 6 + `builds` 5（除 trigger/stop） | 列任务、看详情、看构建、读日志 | 2.5 人日 |
+| M2 | 只读主链：`jobs` 6 + `builds` 5 | ✅ 已交付（13 工具、47 测试、真机 9 项调用，见 [`m2-acceptance.md`](./m2-acceptance.md)） | 2.5 人日 |
 | M3 | 写能力：`trigger` / `stop` / `cancel` + 确认令牌 + 策略 | 可在开发环境安全触发 | 2 人日 |
 | M4 | 扩展：`queue` / `nodes` / `artifacts` / `stages` / `tests` + `admin`（3） | 24 工具齐 | 2 人日 |
 | M5 | 兼容验收：2.387.1 + 2.479.1 真机；2.58x 冒烟；文档与发布 | npm 包 + 验收记录 | 1.5 人日 |

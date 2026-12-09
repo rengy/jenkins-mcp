@@ -2,12 +2,37 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import type { AppContext } from '../app.js';
 import type { AppConfig, Mode } from '../config/schema.js';
 import { JenkinsError } from '../jenkins/errors.js';
+import { getBuildTool } from './builds/get-build.js';
+import { getBuildLogTool } from './builds/get-build-log.js';
+import { getBuildStagesTool } from './builds/get-build-stages.js';
+import { getBuildTestsTool } from './builds/get-build-tests.js';
+import { listBuildsTool } from './builds/list-builds.js';
 import { listEnvironmentsTool } from './discovery/list-environments.js';
 import { probeEnvironmentTool } from './discovery/probe-environment.js';
+import { getJobTool } from './jobs/get-job.js';
+import { getJobEnvTool } from './jobs/get-job-env.js';
+import { getJobParametersTool } from './jobs/get-job-parameters.js';
+import { listJobsTool } from './jobs/list-jobs.js';
+import { listProjectsTool } from './jobs/list-projects.js';
+import { searchJobsTool } from './jobs/search-jobs.js';
 import { errorResult } from './shared/result.js';
 import type { ToolDefinition, ToolManifestEntry } from './types.js';
 
-const ALL_TOOLS: ToolDefinition[] = [listEnvironmentsTool, probeEnvironmentTool];
+const ALL_TOOLS: ToolDefinition[] = [
+  listEnvironmentsTool,
+  probeEnvironmentTool,
+  listProjectsTool,
+  listJobsTool,
+  searchJobsTool,
+  getJobTool,
+  getJobParametersTool,
+  getJobEnvTool,
+  listBuildsTool,
+  getBuildTool,
+  getBuildLogTool,
+  getBuildStagesTool,
+  getBuildTestsTool,
+];
 
 const MODE_RANK: Record<Mode, number> = { 'read-only': 0, standard: 1, full: 2 };
 
