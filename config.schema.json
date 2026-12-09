@@ -1,0 +1,95 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "jenkins-mcp configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "defaultEnvironment": { "type": "string", "minLength": 1 },
+    "timezone": { "type": "string" },
+    "mode": { "enum": ["read-only", "standard", "full"] },
+    "toolsets": {
+      "type": "array",
+      "items": { "enum": ["discovery", "jobs", "builds", "artifacts", "queue", "nodes", "admin"] }
+    },
+    "environments": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/definitions/environment" }
+    },
+    "http": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "host": { "type": "string" },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "path": { "type": "string" },
+        "authToken": { "type": "string" },
+        "authTokenEnv": { "type": "string" },
+        "allowedHosts": { "type": "array", "items": { "type": "string" } },
+        "corsOrigins": { "type": "array", "items": { "type": "string" } },
+        "allowRequestCredentials": { "type": "boolean" },
+        "trustProxy": { "type": "boolean" }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "maxLogBytes": { "type": "integer", "minimum": 1024 },
+        "maxScanBytes": { "type": "integer", "minimum": 1048576 },
+        "maxListItems": { "type": "integer", "minimum": 1 },
+        "maxArtifactMb": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "log": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "level": { "enum": ["trace", "debug", "info", "warn", "error"] },
+        "format": { "enum": ["json", "pretty"] }
+      }
+    }
+  },
+  "definitions": {
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["baseUrl"],
+      "properties": {
+        "label": { "type": "string" },
+        "aliases": { "type": "array", "items": { "type": "string" } },
+        "baseUrl": { "type": "string", "pattern": "^https?://" },
+        "auth": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": { "enum": ["apiToken", "password", "bearer", "none"] },
+            "username": { "type": "string" },
+            "token": { "type": "string" },
+            "tokenEnv": { "type": "string" },
+            "tokenFile": { "type": "string" }
+          }
+        },
+        "tls": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "verify": { "type": "boolean" },
+            "caFile": { "type": "string" }
+          }
+        },
+        "policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "allowTrigger": { "type": "boolean" },
+            "allowStop": { "type": "boolean" },
+            "requireConfirm": { "type": "boolean" },
+            "strictOwnBuilds": { "type": "boolean" }
+          }
+        },
+        "timeoutMs": { "type": "integer", "minimum": 1000 },
+        "concurrency": { "type": "integer", "minimum": 1, "maximum": 32 }
+      }
+    }
+  }
+}
