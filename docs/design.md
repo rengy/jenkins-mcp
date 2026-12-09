@@ -3,7 +3,7 @@
 | 项 | 内容 |
 |:---|:---|
 | 文档版本 | v0.2（设计评审稿，未开始编码） |
-| 状态 | 0.3.0：22 个工具（19 只读 + 触发/停止/取消），69 测试通过；真实触发/停止待冒烟任务 |
+| 状态 | 0.1.0（未发版）：24 个工具全部实现，74 测试通过；真实触发/停止待冒烟任务，2.387.1 待回归 |
 | 日期 | 2026-12-09 |
 | 目标仓库 | `git.fzyun.io/media/bdc/mbd/ai-agent/jenkins-mcp` |
 | 架构参考 | `workspace/mcp-servers/exchange-owa-mcp`（分层、双传输、配置、错误模型） |
@@ -859,7 +859,7 @@ SIGINT/SIGTERM → 停止接受新请求 → 等待在途调用（≤ 10s）→ 
 | 单元 | 路径归一化、tree 拼装、参数校验、确认令牌、日志分块、错误映射、脱敏 | vitest |
 | 契约 | 对 2.387.1 / 2.479.1 / 2.593 的真实响应夹具断言字段与降级分支 | `undici` `MockAgent` + `test/fixtures/jenkins/<ver>/*.json` |
 | 传输 | stdio 握手与 tool list；HTTP Bearer/Host/CORS/healthz | `InMemoryTransport` + `supertest` |
-| 冒烟（手动） | 两套真实环境：probe → list → get → trigger(smoke job) → log → stop | `docs/deploy.md` 记录步骤与截图 |
+| 冒烟（手动） | 两套真实环境：probe → list → get → trigger(smoke job) → log → stop | `docs/deploy.md` 记录步骤与截图；**写操作只在 `mbdp` 项目下、只碰自建 job** |
 
 ### 14.2 关键用例
 

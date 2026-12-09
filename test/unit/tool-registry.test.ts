@@ -30,9 +30,13 @@ describe('工具注册', () => {
     expect(selectTools(config).some((tool) => tool.name === 'jenkins_trigger_build')).toBe(false);
   });
 
-  it('full 模式加上 admin 的 get_job_config', () => {
+  it('full 模式注册 admin 的 3 个工具', () => {
     const { config } = loadConfig({ mode: 'full', toolsets: ['admin'] }, env);
-    expect(selectTools(config).map((tool) => tool.name)).toEqual(['jenkins_get_job_config']);
+    expect(
+      selectTools(config)
+        .map((tool) => tool.name)
+        .sort(),
+    ).toEqual(['jenkins_get_job_config', 'jenkins_get_system_info', 'jenkins_list_plugins']);
   });
 
   it('清单包含注解与 toolset', () => {

@@ -2,6 +2,8 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import type { AppContext } from '../app.js';
 import type { AppConfig, Mode } from '../config/schema.js';
 import { JenkinsError } from '../jenkins/errors.js';
+import { getSystemInfoTool } from './admin/get-system-info.js';
+import { listPluginsTool } from './admin/list-plugins.js';
 import { downloadArtifactTool } from './artifacts/download-artifact.js';
 import { listArtifactsTool } from './artifacts/list-artifacts.js';
 import { getBuildTool } from './builds/get-build.js';
@@ -50,6 +52,8 @@ const ALL_TOOLS: ToolDefinition[] = [
   triggerBuildTool,
   stopBuildTool,
   cancelQueueItemTool,
+  listPluginsTool,
+  getSystemInfoTool,
 ];
 
 const MODE_RANK: Record<Mode, number> = { 'read-only': 0, standard: 1, full: 2 };

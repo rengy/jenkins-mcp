@@ -3,8 +3,8 @@
 把 Jenkins 的 REST API 收敛成一组契约稳定、按环境隔离、按风险分级的 MCP 工具：
 既能 `npx` 本地起，也能内网 HTTP 常驻给团队共用；兼容 2.387.1 / 2.479.1 / 2.58x+。
 
-> **当前状态：0.3.0（未发版）**。22 个工具（19 只读 + 触发/停止/取消），69 个单测通过，
-> 开发环境（2.479.1）真机验证。验收记录：[M1](docs/m1-acceptance.md) · [M2](docs/m2-acceptance.md) · [M3](docs/m3-acceptance.md)。
+> **当前状态：0.1.0（未发版）**。24 个工具（21 只读 + 触发/停止/取消），74 个单测通过，
+> 开发环境（2.479.1）真机验证。验收记录：[M1](docs/m1-acceptance.md) · [M2](docs/m2-acceptance.md) · [M3](docs/m3-acceptance.md) · [M4](docs/m4-acceptance.md)。
 
 ## 设计文档
 
@@ -19,6 +19,7 @@
 | [docs/m1-acceptance.md](docs/m1-acceptance.md) | M1 验收记录：构建/测试/真机探测/stdio/HTTP 的实测结果 |
 | [docs/m2-acceptance.md](docs/m2-acceptance.md) | M2 验收记录：13 个工具的实测耗时、日志分块、降级行为 |
 | [docs/m3-acceptance.md](docs/m3-acceptance.md) | M3 验收记录：写操作的安全路径、确认令牌与策略 |
+| [docs/m4-acceptance.md](docs/m4-acceptance.md) | M4 验收记录：管理员只读工具与 24 工具全貌 |
 
 ## 目标环境
 
@@ -34,21 +35,21 @@
 
 - 多环境：`JENKINS_MCP_BASE_URL/USER/API_TOKEN`（默认环境）与 `JENKINS_MCP_{ENV}_*`（自定义环境）自动发现
 - 双传输：stdio 与 Streamable HTTP（`POST /mcp`、`GET /healthz`、Bearer 鉴权）
-- 22 个工具：
+- 24 个工具：
   - discovery 2：`list_environments`、`probe_environment`
   - jobs 6：`list_projects`、`list_jobs`、`search_jobs`、`get_job`、`get_job_parameters`、`get_job_env`
   - builds 7：5 个只读 + `trigger_build`（校验/dryRun/确认）、`stop_build`
   - artifacts 2：`list_artifacts`、`download_artifact`（落盘白名单 + sha256）
   - queue 2：`list_queue`、`cancel_queue_item`
   - nodes 2：`list_nodes`、`get_node`（需显式开启 nodes）
-  - admin 1：`get_job_config`（full 模式、默认脱敏）
+  - admin 3：`get_job_config`、`list_plugins`、`get_system_info`（full 模式）
 - 日志：`X-Text-Size` 游标、console notes 剥离、tail 自适应窗口、search 走 `consoleText`
 - 自检：`--dry-run`、`--print-tools`、`--probe-env <name>`
 
 **规划（后续）**
 
-- 管理员只读：`list_plugins`、`get_system_info`（当前账号无权限）
 - 基础设施：`ProxyAgent`、请求级凭证头、密码 + crumb 会话加固
+- 测试环境 2.387.1 回归、专用冒烟 job 的真实触发/停止验收
 - 三档模式：全量 18 / 21 / 24；默认 5 组（discovery/jobs/builds/artifacts/queue）下 16 / 19 / 19
 - 版本适配：`X-Jenkins` 定档 + 插件能力探测 + 缺失降级，不写版本分支
 - 日志：默认只取尾部，服务端检索；游标用 `X-Text-Size` 原始偏移，返回 `nextStart`

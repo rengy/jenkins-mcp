@@ -67,7 +67,7 @@
 |:---|:---|
 | `waitForStartMs` 轮询 | 500ms 间隔，最多 60s；超时报 `QUEUE_TIMEOUT`，可用 `queueId` 后续查询 |
 | 参数类型 | 全部按字符串/字符串数组发送；`file` 参数（表单文件上传）不支持 |
-| 真实冒烟 | 待专用冒烟任务（如 `jenkins-mcp-smoke`）创建后再跑触发/停止 |
+| 真实冒烟 | 按仓库测试规约：**只在 `mbdp` 项目下、只操作自建的冒烟 job**；当前尚未创建该 job |
 | 审计 | 写操作写 stderr 审计行；未落 `JENKINS_MCP_AUDIT_FILE` 文件（P2） |
 
 ---

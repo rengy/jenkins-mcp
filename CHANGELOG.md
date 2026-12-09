@@ -18,6 +18,10 @@
 - queue 1：`list_queue`；nodes 2：`list_nodes`、`get_node`
 - admin 1：`get_job_config`
 
+### 管理员只读（3，仅 full）
+- `get_job_config`（默认脱敏）
+- `list_plugins`、`get_system_info`（无管理员权限时降级为 supported:false）
+
 ### 写操作（3）
 - `trigger_build`：参数校验、dryRun、确认令牌、队列号解析、可选等待构建号
 - `stop_build`：先查 building 再 stop；`strictOwnBuilds`
