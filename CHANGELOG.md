@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+写操作（版本号未变更）：
+
+- `trigger_build`：参数校验（未知/缺失/非参数化）、dryRun、确认令牌、队列号解析、可选等待构建号
+- `stop_build`：先查 building，再 stop，回报停止后状态；`strictOwnBuilds` 校验触发者
+- `cancel_queue_item`：取消未开跑的排队条目
+- POST 遇 `403 No valid crumb` 自动刷新 crumb + 会话 Cookie 重试一次
+- 测试：69 个用例（新增 15 个写操作与令牌用例）
+
 ## 0.3.0 (2026-12-09)
 
 补齐剩余只读工具（共 19 个）：

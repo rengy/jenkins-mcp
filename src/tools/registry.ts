@@ -9,6 +9,8 @@ import { getBuildLogTool } from './builds/get-build-log.js';
 import { getBuildStagesTool } from './builds/get-build-stages.js';
 import { getBuildTestsTool } from './builds/get-build-tests.js';
 import { listBuildsTool } from './builds/list-builds.js';
+import { stopBuildTool } from './builds/stop-build.js';
+import { triggerBuildTool } from './builds/trigger-build.js';
 import { listEnvironmentsTool } from './discovery/list-environments.js';
 import { probeEnvironmentTool } from './discovery/probe-environment.js';
 import { getJobTool } from './jobs/get-job.js';
@@ -20,6 +22,7 @@ import { listProjectsTool } from './jobs/list-projects.js';
 import { searchJobsTool } from './jobs/search-jobs.js';
 import { getNodeTool } from './nodes/get-node.js';
 import { listNodesTool } from './nodes/list-nodes.js';
+import { cancelQueueItemTool } from './queue/cancel-queue-item.js';
 import { listQueueTool } from './queue/list-queue.js';
 import { errorResult } from './shared/result.js';
 import type { ToolDefinition, ToolManifestEntry } from './types.js';
@@ -44,6 +47,9 @@ const ALL_TOOLS: ToolDefinition[] = [
   listQueueTool,
   listNodesTool,
   getNodeTool,
+  triggerBuildTool,
+  stopBuildTool,
+  cancelQueueItemTool,
 ];
 
 const MODE_RANK: Record<Mode, number> = { 'read-only': 0, standard: 1, full: 2 };

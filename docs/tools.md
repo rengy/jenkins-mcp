@@ -12,8 +12,8 @@
 
 | 状态 | 工具 |
 |:---|:---|
-| ✅ 已实现（19） | discovery 2；jobs 6；builds 5 只读；artifacts 2；queue 1（`list_queue`）；nodes 2；admin 1（`get_job_config`，full） |
-| ⏳ 规划中 | `trigger_build`、`stop_build`、`cancel_queue_item`、`list_plugins`、`get_system_info` |
+| ✅ 已实现（22） | discovery 2；jobs 6；builds 5 只读 + `trigger_build`、`stop_build`；artifacts 2；queue `list_queue` + `cancel_queue_item`；nodes 2；admin `get_job_config`（full） |
+| ⏳ 规划中 | `list_plugins`、`get_system_info`（需管理员权限） |
 
 > 本文其余部分是完整契约（24 个），已实现工具的行为以代码与验收记录为准。
 

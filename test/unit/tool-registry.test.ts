@@ -9,14 +9,14 @@ const env = {
 };
 
 describe('工具注册', () => {
-  it('默认注册 discovery/jobs/builds/artifacts/queue 的 16 个工具', () => {
+  it('默认注册 discovery/jobs/builds/artifacts/queue，standard 下 19 个工具', () => {
     const { config } = loadConfig({}, env);
     const names = selectTools(config).map((tool) => tool.name);
-    expect(names).toHaveLength(16);
+    expect(names).toHaveLength(19);
     expect(names.slice(0, 2)).toEqual(['jenkins_list_environments', 'jenkins_probe_environment']);
     expect(names).toContain('jenkins_list_jobs');
     expect(names).toContain('jenkins_get_build_log');
-    expect(names).not.toContain('jenkins_trigger_build');
+    expect(names).toContain('jenkins_trigger_build');
   });
 
   it('toolsets 只留 jobs 时注册 6 个', () => {
@@ -24,9 +24,10 @@ describe('工具注册', () => {
     expect(selectTools(config)).toHaveLength(6);
   });
 
-  it('read-only 模式把 download_artifact 也算可见（无写工具）', () => {
+  it('read-only 模式看不到 3 个写工具（16 个）', () => {
     const { config } = loadConfig({ mode: 'read-only' }, env);
     expect(selectTools(config)).toHaveLength(16);
+    expect(selectTools(config).some((tool) => tool.name === 'jenkins_trigger_build')).toBe(false);
   });
 
   it('full 模式加上 admin 的 get_job_config', () => {

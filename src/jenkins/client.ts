@@ -254,6 +254,48 @@ export class JenkinsClient {
     return { body: Buffer.concat(chunks), size, ...(contentType ? { contentType } : {}) };
   }
 
+  private crumbCache?: { field: string; value: string; cookie?: string; at: number };
+
+  private async fetchCrumb(): Promise<{ field: string; value: string; cookie?: string }> {
+    const cached = this.crumbCache;
+    if (cached && Date.now() - cached.at < 5 * 60_000) return cached;
+    const response = await this.fetch('/crumbIssuer/api/json');
+    const parsed = JSON.parse(response.body) as { crumb?: string; crumbRequestField?: string };
+    const rawCookie = response.headers['set-cookie'];
+    const cookies = Array.isArray(rawCookie) ? rawCookie : rawCookie ? [rawCookie] : [];
+    const cookie = cookies
+      .map((item) => item.split(';')[0])
+      .filter(Boolean)
+      .join('; ');
+    const result = {
+      field: parsed.crumbRequestField ?? 'Jenkins-Crumb',
+      value: parsed.crumb ?? '',
+      ...(cookie ? { cookie } : {}),
+      at: Date.now(),
+    };
+    this.crumbCache = result;
+    return result;
+  }
+
+  /** POST form-encoded body; on a crumb rejection it refreshes the crumb + session cookie and retries once. */
+  async postForm(path: string, body: string): Promise<JenkinsResponse> {
+    const send = (extra: Record<string, string>) =>
+      this.fetch(path, {
+        method: 'POST',
+        body,
+        headers: { 'content-type': 'application/x-www-form-urlencoded; charset=UTF-8', ...extra },
+      });
+    try {
+      return await send({});
+    } catch (error) {
+      if (!(error instanceof JenkinsError) || error.code !== 'CSRF_FAILED') throw error;
+      this.crumbCache = undefined;
+      const crumb = await this.fetchCrumb();
+      if (!crumb.value) throw error;
+      return send({ [crumb.field]: crumb.value, ...(crumb.cookie ? { cookie: crumb.cookie } : {}) });
+    }
+  }
+
   async getVersion(): Promise<JenkinsVersionInfo> {
     const response = await this.fetch('/api/json?tree=jobs[name]{0,1}', { timeoutMs: this.environment.timeoutMs });
     const version = headerValue(response.headers, 'x-jenkins') ?? 'unknown';

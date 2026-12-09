@@ -3,8 +3,8 @@
 把 Jenkins 的 REST API 收敛成一组契约稳定、按环境隔离、按风险分级的 MCP 工具：
 既能 `npx` 本地起，也能内网 HTTP 常驻给团队共用；兼容 2.387.1 / 2.479.1 / 2.58x+。
 
-> **当前状态：0.3.0**。19 个只读工具（环境 2 + 任务 6 + 构建 5 + 产物 2 + 队列 1 + 节点 2 + 配置 1），
-> 52 个单测通过，并在开发环境（2.479.1）真机跑通。验收记录：[M1](docs/m1-acceptance.md) · [M2](docs/m2-acceptance.md)。
+> **当前状态：0.3.0（未发版）**。22 个工具（19 只读 + 触发/停止/取消），69 个单测通过，
+> 开发环境（2.479.1）真机验证。验收记录：[M1](docs/m1-acceptance.md) · [M2](docs/m2-acceptance.md) · [M3](docs/m3-acceptance.md)。
 
 ## 设计文档
 
@@ -18,6 +18,7 @@
 | [docs/configuration.md](docs/configuration.md) | 配置与多环境：启动必填项、全部环境变量、配置文件、解析算法、隔离与缓存 |
 | [docs/m1-acceptance.md](docs/m1-acceptance.md) | M1 验收记录：构建/测试/真机探测/stdio/HTTP 的实测结果 |
 | [docs/m2-acceptance.md](docs/m2-acceptance.md) | M2 验收记录：13 个工具的实测耗时、日志分块、降级行为 |
+| [docs/m3-acceptance.md](docs/m3-acceptance.md) | M3 验收记录：写操作的安全路径、确认令牌与策略 |
 
 ## 目标环境
 
@@ -33,20 +34,21 @@
 
 - 多环境：`JENKINS_MCP_BASE_URL/USER/API_TOKEN`（默认环境）与 `JENKINS_MCP_{ENV}_*`（自定义环境）自动发现
 - 双传输：stdio 与 Streamable HTTP（`POST /mcp`、`GET /healthz`、Bearer 鉴权）
-- 19 个工具：
+- 22 个工具：
   - discovery 2：`list_environments`、`probe_environment`
   - jobs 6：`list_projects`、`list_jobs`、`search_jobs`、`get_job`、`get_job_parameters`、`get_job_env`
-  - builds 5：`list_builds`、`get_build`、`get_build_log`、`get_build_stages`、`get_build_tests`
+  - builds 7：5 个只读 + `trigger_build`（校验/dryRun/确认）、`stop_build`
   - artifacts 2：`list_artifacts`、`download_artifact`（落盘白名单 + sha256）
-  - queue 1：`list_queue`；nodes 2：`list_nodes`、`get_node`（需显式开启 nodes）
+  - queue 2：`list_queue`、`cancel_queue_item`
+  - nodes 2：`list_nodes`、`get_node`（需显式开启 nodes）
   - admin 1：`get_job_config`（full 模式、默认脱敏）
 - 日志：`X-Text-Size` 游标、console notes 剥离、tail 自适应窗口、search 走 `consoleText`
 - 自检：`--dry-run`、`--print-tools`、`--probe-env <name>`
 
-**规划（M3）**
+**规划（后续）**
 
-- 写操作：`trigger_build`、`stop_build`、`cancel_queue_item`（参数校验 + dryRun + 确认令牌）
-- 管理员：`list_plugins`、`get_system_info`
+- 管理员只读：`list_plugins`、`get_system_info`（当前账号无权限）
+- 基础设施：`ProxyAgent`、请求级凭证头、密码 + crumb 会话加固
 - 三档模式：全量 18 / 21 / 24；默认 5 组（discovery/jobs/builds/artifacts/queue）下 16 / 19 / 19
 - 版本适配：`X-Jenkins` 定档 + 插件能力探测 + 缺失降级，不写版本分支
 - 日志：默认只取尾部，服务端检索；游标用 `X-Text-Size` 原始偏移，返回 `nextStart`

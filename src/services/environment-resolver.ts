@@ -8,12 +8,15 @@ export interface ResolveInput {
   headerEnvironment?: string | undefined;
 }
 
+export type ClientFactory = (environment: EnvironmentConfig) => JenkinsClient;
+
 export class EnvironmentResolver {
   private readonly clients = new Map<string, JenkinsClient>();
 
   constructor(
     private readonly config: AppConfig,
     private readonly logger?: Logger,
+    private readonly factory?: ClientFactory,
   ) {}
 
   list(): EnvironmentConfig[] {
@@ -48,9 +51,9 @@ export class EnvironmentResolver {
   client(environment: EnvironmentConfig): JenkinsClient {
     const existing = this.clients.get(environment.name);
     if (existing) return existing;
-    const client = new JenkinsClient(environment, {
-      ...(this.logger ? { logger: this.logger } : {}),
-    });
+    const client = this.factory
+      ? this.factory(environment)
+      : new JenkinsClient(environment, { ...(this.logger ? { logger: this.logger } : {}) });
     this.clients.set(environment.name, client);
     return client;
   }
