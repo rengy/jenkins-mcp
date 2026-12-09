@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased（0.1.0）
+## Unreleased（0.1.1）
 
 未发版阶段的功能累积：
 
@@ -47,3 +47,12 @@
 - DTO：color 解析、URL 归一化、ISO 时间
 - 错误码：策略、参数校验、确认令牌、队列超时等
 - 自检：`--dry-run` / `--print-tools` / `--probe-env`
+
+## 0.1.0
+
+首个公开发布版本（npm `@fzdz/jenkins-mcp`）：
+
+- 多环境配置、stdio + Streamable HTTP 双传输
+- 只读工具：discovery / jobs / builds / artifacts / queue / nodes / admin
+- 写操作：触发、停止、取消排队（确认令牌与策略门控）
+- 确认令牌、日志分块、DTO 归一化、错误码体系

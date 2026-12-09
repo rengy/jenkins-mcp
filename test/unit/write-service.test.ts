@@ -241,9 +241,8 @@ describe('触发构建', () => {
 });
 
 describe('停止构建', () => {
-  const detailPath =
-    '/job/team/job/app/12/api/json?tree=' + encodeURIComponent('building,result,actions[_class,causes[_class,userId]]');
-  const statePath = '/job/team/job/app/12/api/json?tree=' + encodeURIComponent('building,result');
+  const detailPath = `/job/team/job/app/12/api/json?tree=${encodeURIComponent('building,result,actions[_class,causes[_class,userId]]')}`;
+  const statePath = `/job/team/job/app/12/api/json?tree=${encodeURIComponent('building,result')}`;
 
   it('先确认在跑再 stop', async () => {
     const { ctx, environment } = makeContext();

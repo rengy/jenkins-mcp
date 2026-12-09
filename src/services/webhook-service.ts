@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { AppContext } from '../app.js';
 import type { EnvironmentConfig } from '../config/schema.js';
+import type { JenkinsResponse } from '../jenkins/client.js';
 import { JenkinsError } from '../jenkins/errors.js';
 import { jobPath } from '../jenkins/paths.js';
 
@@ -272,7 +273,7 @@ export async function triggerWebhook(
   }
 
   const client = ctx.environments.client(environment);
-  let response;
+  let response: JenkinsResponse;
   try {
     response = await client.fetch(
       `/project/${options.job

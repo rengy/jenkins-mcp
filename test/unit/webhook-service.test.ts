@@ -2,7 +2,7 @@ import { MockAgent } from 'undici';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { AppContext } from '../../src/app.js';
 import { loadConfig } from '../../src/config/load.js';
-import type { AppConfig, EnvironmentConfig } from '../../src/config/schema.js';
+import type { EnvironmentConfig } from '../../src/config/schema.js';
 import { silentLogger } from '../../src/infra/logger.js';
 import { JenkinsClient } from '../../src/jenkins/client.js';
 import { EnvironmentResolver } from '../../src/services/environment-resolver.js';
@@ -41,7 +41,7 @@ function makeContext(extra: Record<string, string> = {}): { ctx: AppContext; env
   return { ctx, environment: config.environments[0] as EnvironmentConfig };
 }
 
-const PROPERTY_PATH = '/job/team/job/app/api/json?tree=' + encodeURIComponent('property[_class]');
+const PROPERTY_PATH = `/job/team/job/app/api/json?tree=${encodeURIComponent('property[_class]')}`;
 
 function mockGitlabJob(): void {
   mock!

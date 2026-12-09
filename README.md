@@ -3,7 +3,8 @@
 把 Jenkins 的 REST API 收敛成一组契约稳定、按环境隔离、按风险分级的 MCP 工具：
 既能 `npx` 本地起，也能内网 HTTP 常驻给团队共用；兼容 2.387.1 / 2.479.1 / 2.58x+。
 
-> **当前状态：0.1.0（未发版）**。25 个工具（21 只读 + 触发/停止/取消 + webhook 触发），96 个单测通过，
+> **当前状态：`0.1.0` 已发布到 npm；`main` 分支包含尚未发布的 `0.1.1` 变更。**
+> 25 个工具（21 只读 + 触发/停止/取消 + webhook 触发），96 个单测通过，
 > 开发环境（2.479.1）真机验证。验收记录：[M1](docs/m1-acceptance.md) · [M2](docs/m2-acceptance.md) · [M3](docs/m3-acceptance.md) · [M4](docs/m4-acceptance.md)。
 
 ## 设计文档
@@ -22,6 +23,7 @@
 | [docs/m4-acceptance.md](docs/m4-acceptance.md) | M4 验收记录：管理员只读工具与 24 工具全貌 |
 | [docs/webhook-plan.md](docs/webhook-plan.md) | 规划：通过 GitLab webhook 触发构建（新工具、payload 构造、安全与模拟方案） |
 | [docs/m5-acceptance.md](docs/m5-acceptance.md) | M5 验收：webhook 工具的单测、dryRun 与真机阻塞点 |
+| [docs/release.md](docs/release.md) | 发布流程：tag 规则、首次发布与 OIDC 可信发布配置 |
 
 ## 目标环境
 
