@@ -564,7 +564,7 @@ SIGINT/SIGTERM → 停止接受新请求 → 等待在途调用（≤ 10s）→ 
 | `JENKINS_MCP_MAX_ARTIFACT_MB` | `50` | 产物下载上限 |
 | `JENKINS_MCP_DOWNLOAD_DIR` | `~/Downloads/jenkins-mcp` | 产物落盘目录（HTTP 默认禁用） |
 | `JENKINS_MCP_ALLOWED_DOWNLOAD_DIRS` | stdio: `~`+cwd；http: 空 | 落盘白名单 |
-| `JENKINS_MCP_HTTPS_PROXY` / `NO_PROXY` | 回退同名系统变量 | 代理 |
+| `JENKINS_MCP_HTTPS_PROXY` / `NO_PROXY` | 回退同名系统变量 | 代理；未绕过时使用 `ProxyAgent` |
 | `JENKINS_MCP_LOG_LEVEL` / `LOG_FORMAT` | `info` / `json` | 日志 |
 
 **环境发现（核心）**：只有 `*_BASE_URL` 参与，环境名由变量名中间段推导。

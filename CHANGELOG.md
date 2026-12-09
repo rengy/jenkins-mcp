@@ -31,6 +31,9 @@
 - 在 `mbdp` 下自建探针 job：触发 → 拿到构建号 → 停止（ABORTED）；排队 → 取消 → 队列消失
 
 ### 基础设施
+- 代理：`JENKINS_MCP_HTTPS_PROXY` / `--https-proxy`，支持 `NO_PROXY` 后缀与 `*` 通配；未绕过时用 `ProxyAgent`
+- 请求级凭证（HTTP，默认关闭）：`--allow-request-credentials` + `x-jenkins-env` / `x-jenkins-url` / `x-jenkins-username` / `x-jenkins-token`
+- 临时环境只允许 https、客户端缓存上限 20、按 url+user 隔离
 - 日志：`X-Text-Size` 游标、console notes 剥离、tail 自适应窗口、search 走 `consoleText`
 - DTO：color 解析、URL 归一化、ISO 时间
 - 错误码：策略、参数校验、确认令牌、队列超时等

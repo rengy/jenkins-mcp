@@ -44,6 +44,7 @@
   - nodes 2：`list_nodes`、`get_node`（需显式开启 nodes）
   - admin 3：`get_job_config`、`list_plugins`、`get_system_info`（full 模式）
 - 日志：`X-Text-Size` 游标、console notes 剥离、tail 自适应窗口、search 走 `consoleText`
+- 基础设施：`ProxyAgent` 代理（`--https-proxy` / `HTTPS_PROXY`，支持 `NO_PROXY`）、HTTP 请求级凭证头（默认关闭）
 - 自检：`--dry-run`、`--print-tools`、`--probe-env <name>`
 
 **规划（后续）**

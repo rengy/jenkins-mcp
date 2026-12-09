@@ -103,6 +103,7 @@ export function parseCli(argv: string[]): CliOptions {
         'max-log-bytes': { type: 'string' },
         'max-scan-bytes': { type: 'string' },
         'max-list-items': { type: 'string' },
+        'https-proxy': { type: 'string' },
       },
     });
     values = parsed.values as Record<string, unknown>;
@@ -136,14 +137,15 @@ export function parseCli(argv: string[]): CliOptions {
     authTokenEnv: values['auth-token-env'] as string | undefined,
     allowedHosts: splitList(values['allowed-host'] as string[] | undefined),
     corsOrigins: splitList(values['cors-origin'] as string[] | undefined),
-    allowInsecureHttp: values['allow-insecure-http'] === true,
-    trustProxy: values['trust-proxy'] === true,
-    allowRequestCredentials: values['allow-request-credentials'] === true,
+    allowInsecureHttp: values['allow-insecure-http'] === true ? true : undefined,
+    trustProxy: values['trust-proxy'] === true ? true : undefined,
+    allowRequestCredentials: values['allow-request-credentials'] === true ? true : undefined,
     confirmSecret: values['confirm-secret'] as string | undefined,
-    acceptLegacyEnv: values['accept-legacy-env'] === true,
+    acceptLegacyEnv: values['accept-legacy-env'] === true ? true : undefined,
     maxLogBytes: intOption('max-log-bytes', values['max-log-bytes'] as string | undefined, 1_024, 16_777_216),
     maxScanBytes: intOption('max-scan-bytes', values['max-scan-bytes'] as string | undefined, 1_048_576, 1_073_741_824),
     maxListItems: intOption('max-list-items', values['max-list-items'] as string | undefined, 1, 5_000),
+    httpsProxy: values['https-proxy'] as string | undefined,
   };
 }
 

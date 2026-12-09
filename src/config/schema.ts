@@ -148,6 +148,11 @@ export interface LogConfig {
   format: LogFormat;
 }
 
+export interface ProxyConfig {
+  url?: string;
+  noProxy: string[];
+}
+
 export interface DownloadConfig {
   dir: string;
   allowedDirs: string[];
@@ -161,6 +166,7 @@ export interface AppConfig {
   transport: Transport;
   http: HttpConfig;
   limits: LimitsConfig;
+  proxy: ProxyConfig;
   download: DownloadConfig;
   log: LogConfig;
   timezone: string;

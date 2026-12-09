@@ -58,6 +58,7 @@ export interface CliOverrides {
   maxLogBytes?: number;
   maxScanBytes?: number;
   maxListItems?: number;
+  httpsProxy?: string;
 }
 
 export interface LoadedConfig {
@@ -588,6 +589,9 @@ export function loadConfig(cli: CliOverrides = {}, env: NodeJS.ProcessEnv = proc
       DEFAULTS.maxArtifactMb,
   };
 
+  const proxyUrl = cli.httpsProxy ?? env[`${ENV_PREFIX}_HTTPS_PROXY`] ?? env.HTTPS_PROXY ?? env.https_proxy;
+  const noProxyRaw = parseList(env[`${ENV_PREFIX}_NO_PROXY`]) ?? parseList(env.NO_PROXY ?? env.no_proxy) ?? [];
+
   const downloadDir = expandHome(
     pick(
       env[`${ENV_PREFIX}_DOWNLOAD_DIR`],
@@ -643,6 +647,7 @@ export function loadConfig(cli: CliOverrides = {}, env: NodeJS.ProcessEnv = proc
       allowInsecureHttp,
     },
     limits,
+    proxy: { ...(proxyUrl ? { url: proxyUrl } : {}), noProxy: noProxyRaw },
     download: { dir: downloadDir, allowedDirs },
     log: { level: logLevel, format: logFormat },
     timezone,

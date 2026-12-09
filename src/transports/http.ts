@@ -8,6 +8,7 @@ import type { AppContext } from '../app.js';
 import { VERSION } from '../infra/version.js';
 import { createMcpServer } from '../server.js';
 import { selectTools } from '../tools/registry.js';
+import { parseRequestOverrides, requestContext } from './request-context.js';
 import type { RunningTransport } from './stdio.js';
 
 export interface HttpRunningTransport extends RunningTransport {
@@ -90,6 +91,7 @@ export async function startHttpServer(ctx: AppContext): Promise<HttpRunningTrans
       defaultEnvironment: config.defaultEnvironment,
       environments: config.environments.map((env) => env.name),
       tools: selectTools(config).length,
+      allowRequestCredentials: config.http.allowRequestCredentials,
     });
   });
 
@@ -104,7 +106,12 @@ export async function startHttpServer(ctx: AppContext): Promise<HttpRunningTrans
     app.use(config.http.path, bearerAuth(config.http.authToken));
   }
   app.all(config.http.path, (req: Request, res: Response, next: NextFunction) => {
-    void nodeHandler(req, res, req.body).catch(next);
+    const overrides = parseRequestOverrides(req.headers, config.http.allowRequestCredentials);
+    const run = (): void => {
+      void nodeHandler(req, res, req.body).catch(next);
+    };
+    if (overrides) requestContext.run(overrides, run);
+    else run();
   });
 
   app.use((_req, res) => {

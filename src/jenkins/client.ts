@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs';
-import { Agent, type Dispatcher, request } from 'undici';
-import type { EnvironmentConfig } from '../config/schema.js';
+import { type Dispatcher, request } from 'undici';
+import type { EnvironmentConfig, ProxyConfig } from '../config/schema.js';
 import type { Logger } from '../infra/logger.js';
+import { createDispatcher } from '../infra/proxy.js';
 import { JenkinsError, mapHttpError } from './errors.js';
 
 export interface JenkinsResponse {
@@ -56,27 +56,26 @@ export class JenkinsClient {
   private readonly logger?: Logger;
   private agent?: Dispatcher;
 
-  constructor(environment: EnvironmentConfig, options: { logger?: Logger; dispatcher?: Dispatcher } = {}) {
+  private readonly proxy?: ProxyConfig;
+
+  constructor(
+    environment: EnvironmentConfig,
+    options: { logger?: Logger; dispatcher?: Dispatcher; proxy?: ProxyConfig } = {},
+  ) {
     this.environment = environment;
     this.logger = options.logger;
+    this.proxy = options.proxy;
     if (options.dispatcher) this.agent = options.dispatcher;
   }
 
   private getDispatcher(): Dispatcher {
     if (this.agent) return this.agent;
-    const { tls } = this.environment;
-    const connect: Record<string, unknown> = { rejectUnauthorized: tls.verify };
-    if (tls.caFile) {
-      try {
-        connect.ca = readFileSync(tls.caFile, 'utf8');
-      } catch (error) {
-        throw new JenkinsError('TLS_ERROR', `无法读取 CA 文件：${tls.caFile}`, {
-          hint: error instanceof Error ? error.message : String(error),
-          environment: this.environment.name,
-        });
-      }
-    }
-    this.agent = new Agent({ connect, keepAliveTimeout: 30_000, keepAliveMaxTimeout: 60_000 });
+    this.agent = createDispatcher({
+      baseUrl: this.environment.baseUrl,
+      environment: this.environment.name,
+      tls: this.environment.tls,
+      ...(this.proxy ? { proxy: this.proxy } : {}),
+    });
     return this.agent;
   }
 
