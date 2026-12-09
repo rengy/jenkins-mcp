@@ -6,7 +6,7 @@
 | 触发 | 推送 `v*` tag，或手动 `workflow_dispatch` 指定 tag |
 | 鉴权 | **OIDC 可信发布**（`id-token: write`），不需要 `NPM_TOKEN` 长期密钥 |
 | 产物 | 带 [provenance](https://docs.npmjs.com/generating-provenance-statements) 的 npm 包 |
-| 已发布 | `@fzdz/jenkins-mcp@0.1.0`（2026-12-09 手工发布）；下一次发布版本 **0.1.1** |
+| 已发布 | `@fzdz/jenkins-mcp@0.1.1`（2026-12-09，OIDC）；`0.1.0` 因脱敏问题已申请下线 |
 
 ---
 
@@ -21,7 +21,7 @@
 
 ## 2. 一次性前置条件
 
-OIDC 可信发布**只能用于已存在于 npm 的包**。`0.1.0` 已手工发布，因此从 `0.1.1` 起可以走 OIDC。
+OIDC 可信发布**只能用于已存在于 npm 的包**。`0.1.0` 已手工发布，因此 `0.1.1` 起走 OIDC。
 
 ### 2.1 首次发布（已完成，留档）
 
