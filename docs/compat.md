@@ -71,6 +71,28 @@
 | `POST /job/__nonexistent__/build` | **404** | HTML `<title>Not Found [Jenkins]</title>`；说明 API Token 下无 crumb 也能到路由 |
 | `GET /job/{x}/lastFailedBuild/api/json`（无失败构建） | **404** | HTML，不是 `null` |
 
+### 2.2 测试环境（2.387.1）实测
+
+| 端点 | 结果 | 说明 |
+|:---|:---|:---|
+| `GET /whoAmI/api/json` | 200 | `name=rengy`，3 个权限组 |
+| `GET /crumbIssuer/api/json` | 200 | CSRF 已启用 |
+| `GET /api/json?tree=jobs[...]` | 200 | 目录可读 |
+| `GET /job/mbd/job/010.mbd-common-v3/api/json` | 200 | pipeline，最近构建 #2361 SUCCESS |
+| `GET /job/.../config.xml` | **403** | 缺 `Job/ExtendedRead`（与开发环境一致） |
+| `GET /project/...`（webhook GET） | 404 | 端点只接受 POST |
+| `POST http://.../project/...` | 301 | 跳 https，GitLab 侧应直接配 https |
+| `POST /job/.../build` | **403** | `rengy is missing the Job/Build permission` |
+| `POST /project/mbd/010.mbd-common-v3`（GitLab webhook） | **200 / 500** | 字段不全的 payload 返回 500（缺 `repository` 等字段，日志 ID `92a8aa45…`/`c73c…`/`3f08…`）；**完整的 GitLab push payload 返回 200 并触发构建 #2362**（`GitLabWebHookCause`，日志首行 `Started by GitLab push by mcp test`） |
+
+**结论**：
+
+1. MCP 的服务端逻辑在 2.387.1 上正常（探测、读取、权限错误映射都对），**触发被账号权限挡住**，
+   不是代码问题；webhook 触发以 SYSTEM 身份运行，因此两条路径的权限表现不同。
+2. GitLab webhook **可用**，但有前提：payload 必须是完整的 GitLab push 结构（缺 `repository`/`project`
+   等字段会 500）；webhook 地址必须用 **https**（http 会 301 到 https，GitLab 的 POST 可能被降级为 GET）。
+3. 要验证 MCP 触发，需要给账号补 `Job/Build`（或使用有该权限的账号），再在 `mbdp` 下用自建 job 跑。
+
 **两条必须落到实现里的结论**：
 
 1. **`X-Text-Size` 不是可见文本长度**（28157 vs 16310）——原始日志含 console notes，`consoleText` 会剥掉、

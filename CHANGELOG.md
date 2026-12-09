@@ -27,6 +27,10 @@
 - `stop_build`：先查 building 再 stop；`strictOwnBuilds`
 - `cancel_queue_item`
 
+### 测试环境实测（2.387.1）
+- 探测/读取/权限错误映射正常；`POST /build` 因账号缺 `Job/Build` 返回 403
+- GitLab webhook：完整 push payload 可触发构建（#2362，GitLabWebHookCause）；字段不全时 500；http 地址 301
+
 ### 真机冒烟
 - 在 `mbdp` 下自建探针 job：触发 → 拿到构建号 → 停止（ABORTED）；排队 → 取消 → 队列消失
 
