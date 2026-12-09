@@ -9,10 +9,10 @@ const env = {
 };
 
 describe('工具注册', () => {
-  it('默认注册 discovery/jobs/builds/artifacts/queue，standard 下 19 个工具', () => {
+  it('默认注册 discovery/jobs/builds/artifacts/queue，standard 下 20 个工具', () => {
     const { config } = loadConfig({}, env);
     const names = selectTools(config).map((tool) => tool.name);
-    expect(names).toHaveLength(19);
+    expect(names).toHaveLength(20);
     expect(names.slice(0, 2)).toEqual(['jenkins_list_environments', 'jenkins_probe_environment']);
     expect(names).toContain('jenkins_list_jobs');
     expect(names).toContain('jenkins_get_build_log');

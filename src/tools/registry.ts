@@ -13,6 +13,7 @@ import { getBuildTestsTool } from './builds/get-build-tests.js';
 import { listBuildsTool } from './builds/list-builds.js';
 import { stopBuildTool } from './builds/stop-build.js';
 import { triggerBuildTool } from './builds/trigger-build.js';
+import { triggerWebhookTool } from './builds/trigger-webhook.js';
 import { listEnvironmentsTool } from './discovery/list-environments.js';
 import { probeEnvironmentTool } from './discovery/probe-environment.js';
 import { getJobTool } from './jobs/get-job.js';
@@ -50,6 +51,7 @@ const ALL_TOOLS: ToolDefinition[] = [
   listNodesTool,
   getNodeTool,
   triggerBuildTool,
+  triggerWebhookTool,
   stopBuildTool,
   cancelQueueItemTool,
   listPluginsTool,

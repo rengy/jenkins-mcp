@@ -3,7 +3,7 @@
 把 Jenkins 的 REST API 收敛成一组契约稳定、按环境隔离、按风险分级的 MCP 工具：
 既能 `npx` 本地起，也能内网 HTTP 常驻给团队共用；兼容 2.387.1 / 2.479.1 / 2.58x+。
 
-> **当前状态：0.1.0（未发版）**。24 个工具（21 只读 + 触发/停止/取消），74 个单测通过，
+> **当前状态：0.1.0（未发版）**。25 个工具（21 只读 + 触发/停止/取消 + webhook 触发），96 个单测通过，
 > 开发环境（2.479.1）真机验证。验收记录：[M1](docs/m1-acceptance.md) · [M2](docs/m2-acceptance.md) · [M3](docs/m3-acceptance.md) · [M4](docs/m4-acceptance.md)。
 
 ## 设计文档
@@ -20,6 +20,8 @@
 | [docs/m2-acceptance.md](docs/m2-acceptance.md) | M2 验收记录：13 个工具的实测耗时、日志分块、降级行为 |
 | [docs/m3-acceptance.md](docs/m3-acceptance.md) | M3 验收记录：写操作的安全路径、确认令牌与策略 |
 | [docs/m4-acceptance.md](docs/m4-acceptance.md) | M4 验收记录：管理员只读工具与 24 工具全貌 |
+| [docs/webhook-plan.md](docs/webhook-plan.md) | 规划：通过 GitLab webhook 触发构建（新工具、payload 构造、安全与模拟方案） |
+| [docs/m5-acceptance.md](docs/m5-acceptance.md) | M5 验收：webhook 工具的单测、dryRun 与真机阻塞点 |
 
 ## 目标环境
 
@@ -35,10 +37,10 @@
 
 - 多环境：`JENKINS_MCP_BASE_URL/USER/API_TOKEN`（默认环境）与 `JENKINS_MCP_{ENV}_*`（自定义环境）自动发现
 - 双传输：stdio 与 Streamable HTTP（`POST /mcp`、`GET /healthz`、Bearer 鉴权）
-- 24 个工具：
+- 25 个工具：
   - discovery 2：`list_environments`、`probe_environment`
   - jobs 6：`list_projects`、`list_jobs`、`search_jobs`、`get_job`、`get_job_parameters`、`get_job_env`
-  - builds 7：5 个只读 + `trigger_build`（校验/dryRun/确认）、`stop_build`
+  - builds 8：5 个只读 + `trigger_build`（校验/dryRun/确认）、`stop_build`、`trigger_webhook`（默认关闭）
   - artifacts 2：`list_artifacts`、`download_artifact`（落盘白名单 + sha256）
   - queue 2：`list_queue`、`cancel_queue_item`
   - nodes 2：`list_nodes`、`get_node`（需显式开启 nodes）

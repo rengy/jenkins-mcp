@@ -22,6 +22,11 @@
 - `get_job_config`（默认脱敏）
 - `list_plugins`、`get_system_info`（无管理员权限时降级为 supported:false）
 
+### Webhook 触发（1，默认关闭）
+- `trigger_webhook`：模拟 GitLab push payload 调用 `/project/{path}`，可按环境开启
+- payload 构造、唯一 user_name 关联构建、301/403/500 错误映射、dryRun
+- 开发环境真机验证：HTTP 200 → 构建 #2 SUCCESS，cause 关联成功
+
 ### 写操作（3）
 - `trigger_build`：参数校验、dryRun、确认令牌、队列号解析、可选等待构建号
 - `stop_build`：先查 building 再 stop；`strictOwnBuilds`

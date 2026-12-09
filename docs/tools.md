@@ -12,7 +12,7 @@
 
 | 状态 | 工具 |
 |:---|:---|
-| ✅ 已实现（24） | discovery 2；jobs 6；builds 7；artifacts 2；queue 2；nodes 2；admin 3（仅 full） |
+| ✅ 已实现（25） | discovery 2；jobs 6；builds 8（含 `trigger_webhook`）；artifacts 2；queue 2；nodes 2；admin 3（仅 full） |
 | ⏳ 规划中 | 无（v1 工具集已齐） |
 
 > 本文其余部分是完整契约（24 个），已实现工具的行为以代码与验收记录为准。
@@ -700,6 +700,7 @@
 | `jenkins_get_build_stages` | ✅ | ✅ | ✅ | ✅ |
 | `jenkins_get_build_tests` | ✅ | ✅ | ✅ | ✅ |
 | `jenkins_trigger_build` | ❌ | ✅ | ✅ | ✅ |
+| `jenkins_trigger_webhook` | ❌ | ✅ | ✅ | ✅ |
 | `jenkins_stop_build` | ❌ | ✅ | ✅ | ✅ |
 | `jenkins_list_artifacts` | ✅ | ✅ | ✅ | ✅ |
 | `jenkins_download_artifact` | ✅ | ✅ | ✅ | ✅ |

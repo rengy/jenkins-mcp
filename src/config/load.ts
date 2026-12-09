@@ -81,6 +81,9 @@ interface DraftEnvironment {
   allowStop?: boolean;
   requireConfirm?: boolean;
   strictOwnBuilds?: boolean;
+  allowWebhookTrigger?: boolean;
+  gitlabWebhookToken?: string;
+  gitlabBaseUrl?: string;
   verifySsl?: boolean;
   caFile?: string;
   timeoutMs?: number;
@@ -221,6 +224,14 @@ function discoverFromEnv(env: NodeJS.ProcessEnv, problems: ConfigProblem[]): Map
       envKey(draft.name, 'STRICT_OWN_BUILDS'),
       problems,
     );
+    draft.allowWebhookTrigger = parseBool(
+      env[envKey(draft.name, 'ALLOW_WEBHOOK_TRIGGER')],
+      envKey(draft.name, 'ALLOW_WEBHOOK_TRIGGER'),
+      problems,
+    );
+    draft.gitlabWebhookToken =
+      env[envKey(draft.name, 'GITLAB_WEBHOOK_TOKEN')] ?? env[envKey(draft.name, 'GITLAB_WEBHOOK_SECRET')];
+    draft.gitlabBaseUrl = env[envKey(draft.name, 'GITLAB_BASE_URL')];
     draft.verifySsl = parseBool(env[envKey(draft.name, 'VERIFY_SSL')], envKey(draft.name, 'VERIFY_SSL'), problems);
     draft.caFile = env[envKey(draft.name, 'CA_FILE')];
     draft.timeoutMs = parseIntEnv(
@@ -323,6 +334,9 @@ function mergeFileEnv(drafts: Map<string, DraftEnvironment>, file: ConfigFile, p
     draft.allowStop = draft.allowStop ?? envFile.policy.allowStop;
     draft.requireConfirm = draft.requireConfirm ?? envFile.policy.requireConfirm;
     draft.strictOwnBuilds = draft.strictOwnBuilds ?? envFile.policy.strictOwnBuilds;
+    draft.allowWebhookTrigger = draft.allowWebhookTrigger ?? envFile.policy.allowWebhookTrigger;
+    draft.gitlabWebhookToken = draft.gitlabWebhookToken ?? envFile.gitlab.webhookToken;
+    draft.gitlabBaseUrl = draft.gitlabBaseUrl ?? envFile.gitlab.baseUrl;
     draft.fromFile = true;
     if (!drafts.has(name)) drafts.set(name, draft);
   }
@@ -466,8 +480,13 @@ export function loadConfig(cli: CliOverrides = {}, env: NodeJS.ProcessEnv = proc
       policy: {
         allowTrigger: draft.allowTrigger ?? true,
         allowStop: draft.allowStop ?? true,
+        allowWebhookTrigger: draft.allowWebhookTrigger ?? false,
         requireConfirm: draft.requireConfirm ?? false,
         strictOwnBuilds: draft.strictOwnBuilds ?? false,
+      },
+      gitlab: {
+        ...(draft.gitlabWebhookToken ? { webhookToken: draft.gitlabWebhookToken } : {}),
+        ...(draft.gitlabBaseUrl ? { baseUrl: draft.gitlabBaseUrl } : {}),
       },
       timeoutMs: draft.timeoutMs ?? timeoutDefault,
       concurrency: draft.concurrency ?? concurrencyDefault,

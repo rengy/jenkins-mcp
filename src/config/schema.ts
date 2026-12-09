@@ -50,8 +50,15 @@ export const tlsSchema = z.object({
 export const policySchema = z.object({
   allowTrigger: z.boolean().default(true),
   allowStop: z.boolean().default(true),
+  allowWebhookTrigger: z.boolean().default(false),
   requireConfirm: z.boolean().default(false),
   strictOwnBuilds: z.boolean().default(false),
+});
+
+export const gitlabSchema = z.object({
+  webhookToken: z.string().min(1).optional(),
+  webhookTokenEnv: z.string().min(1).optional(),
+  baseUrl: z.string().min(1).optional(),
 });
 
 /** File-side environment shape (credentials may be indirect). */
@@ -62,6 +69,7 @@ export const environmentFileSchema = z.object({
   auth: authSchema.default({ type: 'apiToken' }),
   tls: tlsSchema.default({ verify: true }),
   policy: policySchema.partial().default({}),
+  gitlab: gitlabSchema.default({}),
   timeoutMs: z.number().int().positive().optional(),
   concurrency: z.number().int().positive().optional(),
 });
@@ -109,6 +117,7 @@ export type EnvironmentFile = z.infer<typeof environmentFileSchema>;
 export type AuthConfig = z.infer<typeof authSchema>;
 export type TlsConfig = z.infer<typeof tlsSchema>;
 export type PolicyConfig = z.infer<typeof policySchema>;
+export type GitlabConfig = z.infer<typeof gitlabSchema>;
 
 export interface EnvironmentConfig {
   name: string;
@@ -118,6 +127,7 @@ export interface EnvironmentConfig {
   auth: AuthConfig;
   tls: TlsConfig;
   policy: PolicyConfig;
+  gitlab: GitlabConfig;
   timeoutMs: number;
   concurrency: number;
   /** Where the environment definition came from. */
