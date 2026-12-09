@@ -151,6 +151,8 @@ export JENKINS_MCP_ENVIRONMENTS="default,test"   # stage 的变量仍在，但�
 | `_CONCURRENCY` | `JENKINS_MCP_TEST_CONCURRENCY=2` | `4` | 并发上限 |
 | `_VERIFY_SSL` | `JENKINS_MCP_TEST_VERIFY_SSL=false` | `true` | 证书校验（关闭会告警） |
 | `_CA_FILE` | `JENKINS_MCP_TEST_CA_FILE=/etc/ca.pem` | 空 | 自定义 CA |
+| `_LABEL` | `JENKINS_MCP_TEST_LABEL=测试环境` | 空 | 展示名，便于人和模型识别 |
+| `_ALIASES` | `JENKINS_MCP_TEST_ALIASES=测试,qa` | 空 | 别名列表（逗号分隔），匹配时大小写不敏感 |
 
 > 这些后缀**不参与**环境发现（只有 `_BASE_URL` 参与），所以不会把 `ALLOW_TRIGGER` 误判成环境名。
 

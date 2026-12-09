@@ -1,6 +1,6 @@
 {
   "name": "@fzdz/jenkins-mcp",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "MCP server for Jenkins: multi-environment jobs, builds, logs and build control",
   "author": "fzdz",
   "type": "module",

@@ -6,7 +6,7 @@
 | 触发 | 推送 `v*` tag，或手动 `workflow_dispatch` 指定 tag |
 | 鉴权 | **OIDC 可信发布**（`id-token: write`），不需要 `NPM_TOKEN` 长期密钥 |
 | 产物 | 带 [provenance](https://docs.npmjs.com/generating-provenance-statements) 的 npm 包 |
-| 已发布 | `@fzdz/jenkins-mcp@0.1.1`（2026-12-09，OIDC）；`0.1.0` 因脱敏问题已申请下线 |
+| 已发布 | `@fzdz/jenkins-mcp@0.1.2`（2026-12-09，OIDC）；`0.1.0` 已下线 |
 
 ---
 
