@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 (2026-12-09)
+
+补齐剩余只读工具（共 19 个）：
+
+- artifacts：`list_artifacts`、`download_artifact`（落盘白名单 + sha256 + 5 MiB base64 上限）
+- queue：`list_queue`（阻塞原因、排队时长）
+- nodes：`list_nodes`、`get_node`（执行器与标签）
+- admin：`get_job_config`（full 模式、默认脱敏、403 返回 FORBIDDEN）
+- 新增 `download` 配置（`JENKINS_MCP_DOWNLOAD_DIR` / `ALLOWED_DOWNLOAD_DIRS`）
+- 测试：52 个用例（新增产物路径校验与 XML 脱敏）
+
 ## 0.2.0 (2026-12-09)
 
 M2 只读主链：

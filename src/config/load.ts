@@ -342,6 +342,12 @@ function pick<T>(...values: (T | undefined)[]): T | undefined {
   return undefined;
 }
 
+function expandHome(input: string): string {
+  if (input === '~') return homedir();
+  if (input.startsWith('~/')) return join(homedir(), input.slice(2));
+  return input;
+}
+
 function parseList(raw: string | undefined): string[] | undefined {
   if (!raw) return undefined;
   const items = raw
@@ -582,6 +588,18 @@ export function loadConfig(cli: CliOverrides = {}, env: NodeJS.ProcessEnv = proc
       DEFAULTS.maxArtifactMb,
   };
 
+  const downloadDir = expandHome(
+    pick(
+      env[`${ENV_PREFIX}_DOWNLOAD_DIR`],
+      file?.http?.downloadDir,
+      join(homedir(), 'Downloads', 'jenkins-mcp'),
+    ) as string,
+  );
+  const allowedDirsRaw = parseList(env[`${ENV_PREFIX}_ALLOWED_DOWNLOAD_DIRS`]) ?? file?.http?.allowedDownloadDirs;
+  const allowedDirs = (allowedDirsRaw ?? (transport === 'stdio' ? [homedir(), process.cwd()] : [])).map((item) =>
+    expandHome(item),
+  );
+
   const logLevel = (pick(
     cli.logLevel,
     env[`${ENV_PREFIX}_LOG_LEVEL`] as LogLevel | undefined,
@@ -625,6 +643,7 @@ export function loadConfig(cli: CliOverrides = {}, env: NodeJS.ProcessEnv = proc
       allowInsecureHttp,
     },
     limits,
+    download: { dir: downloadDir, allowedDirs },
     log: { level: logLevel, format: logFormat },
     timezone,
     confirmSecret: cli.confirmSecret ?? env[`${ENV_PREFIX}_CONFIRM_SECRET`] ?? randomUUID(),

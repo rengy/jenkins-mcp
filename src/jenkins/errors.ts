@@ -6,6 +6,8 @@ export type JenkinsErrorCode =
   | 'JOB_NOT_FOUND'
   | 'BUILD_NOT_FOUND'
   | 'CAPABILITY_UNSUPPORTED'
+  | 'TOO_LARGE'
+  | 'PATH_NOT_ALLOWED'
   | 'RATE_LIMITED'
   | 'TIMEOUT'
   | 'TLS_ERROR'

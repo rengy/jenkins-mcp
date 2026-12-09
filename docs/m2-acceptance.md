@@ -5,8 +5,8 @@
 | 日期 | 2026-12-09 |
 | 范围 | M2 只读主链：`jobs` 6 个 + `builds` 5 个只读工具 |
 | 环境 | 开发 `https://jenkins.devx.fzyun.io`（2.479.1），真实凭证（未落盘） |
-| 版本 | 0.2.0 |
-| 工具数 | 13（discovery 2 + jobs 6 + builds 5） |
+| 版本 | 0.2.0（基础）/ 0.3.0（追加只读批次） |
+| 工具数 | 19（discovery 2 + jobs 6 + builds 5 + artifacts 2 + queue 1 + nodes 2 + admin 1） |
 
 ---
 
@@ -88,3 +88,23 @@
 - 参数校验 + `dryRun` + 确认令牌（`requireConfirm` 环境）
 - crumb + 会话 Cookie（密码认证模式）
 - 代理与请求级凭证头
+
+---
+
+## 7. 追加批次（0.3.0）：产物 / 队列 / 节点 / 配置
+
+| 工具 | 参数 | 结果 |
+|:---|:---|:---|
+| `jenkins_list_queue` | `limit=3` | ✅ 12 项排队，首项 `#420524 cc_pubplatform：Build #1,955 is already in progress` |
+| `jenkins_list_nodes` | `limit=3` | ✅ 22 个节点，含 `Built-In Node（0/0）` 与 Docker/Slave 代理 |
+| `jenkins_get_node` | `journal_dev_builder` | ✅ 在线，执行器 0/1 忙 |
+| `jenkins_list_artifacts` | `cc_pubplatform #1954` | ✅ 0 个产物（示例构建无产物，端点与映射正常） |
+| `jenkins_download_artifact` | `relativePath="../etc/passwd"` | ✅ 正确拒绝：`PATH_NOT_ALLOWED` |
+| `jenkins_get_job_config` | `adp-git`（full 模式） | ✅ 返回 `FORBIDDEN` + 权限提示（账号无 `Job/ExtendedRead`，与 D15 一致） |
+
+说明：
+
+- `nodes` 与 `admin` 默认不启用，验证时分别用 `JENKINS_MCP_TOOLSETS=...,nodes` 与 `--mode full --toolsets admin`。
+- 产物下载的落盘白名单、sha256、5 MiB base64 上限均已实现；本批次未找到带产物的构建，
+  下载正例待后续有产物时补测。
+- `get_job_config` 默认脱敏 `<password>` / `<token>` / `credentialsId`，单测覆盖。

@@ -218,6 +218,42 @@ export class JenkinsClient {
     return { body: Buffer.concat(chunks).toString('utf8'), truncated, totalBytes };
   }
 
+  async fetchBinary(
+    path: string,
+    maxBytes: number,
+    options: RequestOptions = {},
+  ): Promise<{ body: Buffer; contentType?: string; size: number }> {
+    const url = `${this.environment.baseUrl}${path}`;
+    const timeoutMs = options.timeoutMs ?? this.environment.timeoutMs;
+    const response = await request(url, {
+      method: options.method ?? 'GET',
+      headers: { accept: '*/*', 'user-agent': 'jenkins-mcp', ...this.authHeader(), ...options.headers },
+      dispatcher: this.getDispatcher(),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (response.statusCode >= 400) {
+      const text = await response.body.text();
+      throw mapHttpError(response.statusCode, text, url, this.environment.name);
+    }
+    const chunks: Buffer[] = [];
+    let size = 0;
+    for await (const chunk of response.body) {
+      const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as Uint8Array);
+      size += buffer.byteLength;
+      if (size > maxBytes) {
+        response.body.destroy();
+        throw new JenkinsError('TOO_LARGE', `产物超过上限 ${maxBytes} 字节`, {
+          hint: '调大 JENKINS_MCP_MAX_ARTIFACT_MB，或改用其它方式获取',
+          environment: this.environment.name,
+        });
+      }
+      chunks.push(buffer);
+    }
+    const rawType = response.headers['content-type'];
+    const contentType = Array.isArray(rawType) ? rawType[0] : rawType;
+    return { body: Buffer.concat(chunks), size, ...(contentType ? { contentType } : {}) };
+  }
+
   async getVersion(): Promise<JenkinsVersionInfo> {
     const response = await this.fetch('/api/json?tree=jobs[name]{0,1}', { timeoutMs: this.environment.timeoutMs });
     const version = headerValue(response.headers, 'x-jenkins') ?? 'unknown';

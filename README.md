@@ -3,8 +3,8 @@
 把 Jenkins 的 REST API 收敛成一组契约稳定、按环境隔离、按风险分级的 MCP 工具：
 既能 `npx` 本地起，也能内网 HTTP 常驻给团队共用；兼容 2.387.1 / 2.479.1 / 2.58x+。
 
-> **当前状态：M2 已完成（0.2.0）**。13 个只读工具（环境 2 + 任务 6 + 构建 5），47 个单测通过，
-> 并在开发环境（2.479.1）真机跑通全部调用。验收记录：[M1](docs/m1-acceptance.md) · [M2](docs/m2-acceptance.md)。
+> **当前状态：0.3.0**。19 个只读工具（环境 2 + 任务 6 + 构建 5 + 产物 2 + 队列 1 + 节点 2 + 配置 1），
+> 52 个单测通过，并在开发环境（2.479.1）真机跑通。验收记录：[M1](docs/m1-acceptance.md) · [M2](docs/m2-acceptance.md)。
 
 ## 设计文档
 
@@ -33,17 +33,20 @@
 
 - 多环境：`JENKINS_MCP_BASE_URL/USER/API_TOKEN`（默认环境）与 `JENKINS_MCP_{ENV}_*`（自定义环境）自动发现
 - 双传输：stdio 与 Streamable HTTP（`POST /mcp`、`GET /healthz`、Bearer 鉴权）
-- 13 个工具：
+- 19 个工具：
   - discovery 2：`list_environments`、`probe_environment`
   - jobs 6：`list_projects`、`list_jobs`、`search_jobs`、`get_job`、`get_job_parameters`、`get_job_env`
   - builds 5：`list_builds`、`get_build`、`get_build_log`、`get_build_stages`、`get_build_tests`
+  - artifacts 2：`list_artifacts`、`download_artifact`（落盘白名单 + sha256）
+  - queue 1：`list_queue`；nodes 2：`list_nodes`、`get_node`（需显式开启 nodes）
+  - admin 1：`get_job_config`（full 模式、默认脱敏）
 - 日志：`X-Text-Size` 游标、console notes 剥离、tail 自适应窗口、search 走 `consoleText`
 - 自检：`--dry-run`、`--print-tools`、`--probe-env <name>`
 
-**规划（M3+）**
+**规划（M3）**
 
 - 写操作：`trigger_build`、`stop_build`、`cancel_queue_item`（参数校验 + dryRun + 确认令牌）
-- 剩余只读：`get_job_config`、`list_artifacts`、`download_artifact`、`list_queue`、`list_nodes`、`get_node`、`list_plugins`、`get_system_info`
+- 管理员：`list_plugins`、`get_system_info`
 - 三档模式：全量 18 / 21 / 24；默认 5 组（discovery/jobs/builds/artifacts/queue）下 16 / 19 / 19
 - 版本适配：`X-Jenkins` 定档 + 插件能力探测 + 缺失降级，不写版本分支
 - 日志：默认只取尾部，服务端检索；游标用 `X-Text-Size` 原始偏移，返回 `nextStart`

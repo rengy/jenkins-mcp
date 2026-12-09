@@ -26,6 +26,8 @@
         "authTokenEnv": { "type": "string" },
         "allowedHosts": { "type": "array", "items": { "type": "string" } },
         "corsOrigins": { "type": "array", "items": { "type": "string" } },
+        "downloadDir": { "type": "string" },
+        "allowedDownloadDirs": { "type": "array", "items": { "type": "string" } },
         "allowRequestCredentials": { "type": "boolean" },
         "trustProxy": { "type": "boolean" }
       }

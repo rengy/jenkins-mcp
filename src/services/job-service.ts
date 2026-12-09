@@ -439,3 +439,28 @@ function parseEnvVarsXml(xml: string): { name: string; value: string | null }[] 
 
 export type { JenkinsClient };
 export { extractParameters, normalizeUrl };
+
+export function redactXmlSecrets(xml: string): string {
+  return xml
+    .replace(/(<(?:password|token|secret|apiToken)>)([\s\S]*?)(<\/(?:password|token|secret|apiToken)>)/gi, '$1***$3')
+    .replace(/(credentialsId\s*[=:]\s*)(["']?)([^"'\s<>]+)(\2)/gi, '$1$2***$4')
+    .replace(/(<credentialsId>)([\s\S]*?)(<\/credentialsId>)/gi, '$1***$3');
+}
+
+export async function getJobConfig(
+  ctx: AppContext,
+  environment: EnvironmentConfig,
+  options: { job: string; redactSecrets: boolean; maxBytes: number },
+) {
+  const client = ctx.environments.client(environment);
+  const response = await client.fetch(`${jobPath(options.job)}/config.xml`);
+  const truncated = response.body.length > options.maxBytes;
+  const raw = truncated ? response.body.slice(0, options.maxBytes) : response.body;
+  return {
+    job: options.job,
+    format: 'xml' as const,
+    xml: options.redactSecrets ? redactXmlSecrets(raw) : raw,
+    redacted: options.redactSecrets,
+    truncated,
+  };
+}

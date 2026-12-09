@@ -81,6 +81,8 @@ export const configFileSchema = z.object({
       authTokenEnv: z.string().optional(),
       allowedHosts: z.array(z.string()).optional(),
       corsOrigins: z.array(z.string()).optional(),
+      downloadDir: z.string().optional(),
+      allowedDownloadDirs: z.array(z.string()).optional(),
       allowRequestCredentials: z.boolean().optional(),
       trustProxy: z.boolean().optional(),
     })
@@ -146,6 +148,11 @@ export interface LogConfig {
   format: LogFormat;
 }
 
+export interface DownloadConfig {
+  dir: string;
+  allowedDirs: string[];
+}
+
 export interface AppConfig {
   environments: EnvironmentConfig[];
   defaultEnvironment: string;
@@ -154,6 +161,7 @@ export interface AppConfig {
   transport: Transport;
   http: HttpConfig;
   limits: LimitsConfig;
+  download: DownloadConfig;
   log: LogConfig;
   timezone: string;
   confirmSecret: string;

@@ -2,6 +2,8 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import type { AppContext } from '../app.js';
 import type { AppConfig, Mode } from '../config/schema.js';
 import { JenkinsError } from '../jenkins/errors.js';
+import { downloadArtifactTool } from './artifacts/download-artifact.js';
+import { listArtifactsTool } from './artifacts/list-artifacts.js';
 import { getBuildTool } from './builds/get-build.js';
 import { getBuildLogTool } from './builds/get-build-log.js';
 import { getBuildStagesTool } from './builds/get-build-stages.js';
@@ -10,11 +12,15 @@ import { listBuildsTool } from './builds/list-builds.js';
 import { listEnvironmentsTool } from './discovery/list-environments.js';
 import { probeEnvironmentTool } from './discovery/probe-environment.js';
 import { getJobTool } from './jobs/get-job.js';
+import { getJobConfigTool } from './jobs/get-job-config.js';
 import { getJobEnvTool } from './jobs/get-job-env.js';
 import { getJobParametersTool } from './jobs/get-job-parameters.js';
 import { listJobsTool } from './jobs/list-jobs.js';
 import { listProjectsTool } from './jobs/list-projects.js';
 import { searchJobsTool } from './jobs/search-jobs.js';
+import { getNodeTool } from './nodes/get-node.js';
+import { listNodesTool } from './nodes/list-nodes.js';
+import { listQueueTool } from './queue/list-queue.js';
 import { errorResult } from './shared/result.js';
 import type { ToolDefinition, ToolManifestEntry } from './types.js';
 
@@ -32,6 +38,12 @@ const ALL_TOOLS: ToolDefinition[] = [
   getBuildLogTool,
   getBuildStagesTool,
   getBuildTestsTool,
+  getJobConfigTool,
+  listArtifactsTool,
+  downloadArtifactTool,
+  listQueueTool,
+  listNodesTool,
+  getNodeTool,
 ];
 
 const MODE_RANK: Record<Mode, number> = { 'read-only': 0, standard: 1, full: 2 };
