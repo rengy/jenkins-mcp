@@ -30,6 +30,16 @@ describe('环境解析', () => {
     expect(resolver().resolve({ environment: 'TEST' }).name).toBe('test');
   });
 
+  it('label 与别名都能命中', () => {
+    const { config } = loadConfig(
+      {},
+      { ...env, JENKINS_MCP_TEST_LABEL: '测试环境', JENKINS_MCP_TEST_ALIASES: 'qa,testing' },
+    );
+    const local = new EnvironmentResolver(config);
+    expect(local.resolve({ environment: '测试环境' }).name).toBe('test');
+    expect(local.resolve({ environment: 'QA' }).name).toBe('test');
+  });
+
   it('别名可命中', () => {
     const { config } = loadConfig({}, env);
     const test = config.environments.find((item) => item.name === 'test');

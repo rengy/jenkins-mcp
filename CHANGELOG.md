@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased（0.1.2）
+
+- 环境变量支持 `JENKINS_MCP_{ENV}_LABEL` / `JENKINS_MCP_{ENV}_ALIASES`（默认环境为 `JENKINS_MCP_LABEL` / `JENKINS_MCP_ALIASES`）
+- 别名唯一性校验：与其他环境的名称/别名冲突时启动报错
+- `list_environments` 文本同时展示 label 与别名
+- 环境变量优先于配置文件里的 label/aliases
+
 ## 0.1.1（2026-12-09）
 
 未发版阶段的功能累积：

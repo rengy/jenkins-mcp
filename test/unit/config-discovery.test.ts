@@ -37,6 +37,43 @@ describe('环境发现', () => {
     expect(test?.auth.token).toBe('token-test');
   });
 
+  it('从环境变量读取 label 与 aliases', () => {
+    const { config, problems } = loadConfig(
+      {},
+      {
+        ...base,
+        JENKINS_MCP_LABEL: '开发环境',
+        JENKINS_MCP_ALIASES: '开发,dev',
+        JENKINS_MCP_TEST_BASE_URL: 'https://jenkins.test.example.com',
+        JENKINS_MCP_TEST_USER: 'tester',
+        JENKINS_MCP_TEST_API_TOKEN: 'token-test',
+        JENKINS_MCP_TEST_LABEL: '测试环境',
+        JENKINS_MCP_TEST_ALIASES: '测试,qa',
+      },
+    );
+    expect(problems).toEqual([]);
+    const def = config.environments.find((env) => env.name === 'default');
+    const test = config.environments.find((env) => env.name === 'test');
+    expect(def?.label).toBe('开发环境');
+    expect(def?.aliases).toEqual(['开发', 'dev']);
+    expect(test?.label).toBe('测试环境');
+    expect(test?.aliases).toEqual(['测试', 'qa']);
+  });
+
+  it('别名与其他环境重名时报错', () => {
+    const { problems } = loadConfig(
+      {},
+      {
+        ...base,
+        JENKINS_MCP_TEST_BASE_URL: 'https://jenkins.test.example.com',
+        JENKINS_MCP_TEST_USER: 'tester',
+        JENKINS_MCP_TEST_API_TOKEN: 'token-test',
+        JENKINS_MCP_TEST_ALIASES: 'default',
+      },
+    );
+    expect(problems.some((problem) => problem.message.includes('重名'))).toBe(true);
+  });
+
   it('按失败信息点出缺失的变量名', () => {
     const { problems } = loadConfig({}, { JENKINS_MCP_TEST_BASE_URL: 'https://jenkins.test.example.com', ...base });
     expect(problems.some((problem) => problem.message.includes('缺少用户名'))).toBe(true);

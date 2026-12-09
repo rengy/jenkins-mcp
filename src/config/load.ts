@@ -169,7 +169,8 @@ function discoverFromEnv(env: NodeJS.ProcessEnv, problems: ConfigProblem[]): Map
       username: env[`${ENV_PREFIX}_USER`] ?? env[`${ENV_PREFIX}_USERNAME`],
       token: env[`${ENV_PREFIX}_API_TOKEN`] ?? env[`${ENV_PREFIX}_TOKEN`],
       tokenFrom: 'env',
-      aliases: [],
+      ...(env[`${ENV_PREFIX}_LABEL`]?.trim() ? { label: env[`${ENV_PREFIX}_LABEL`]?.trim() } : {}),
+      aliases: parseList(env[`${ENV_PREFIX}_ALIASES`]) ?? [],
       fromEnv: true,
       fromFile: false,
     });
@@ -201,7 +202,8 @@ function discoverFromEnv(env: NodeJS.ProcessEnv, problems: ConfigProblem[]): Map
       username: env[envKey(rawName, 'USER')] ?? env[envKey(rawName, 'USERNAME')],
       token: env[envKey(rawName, 'API_TOKEN')] ?? env[envKey(rawName, 'TOKEN')],
       tokenFrom: 'env',
-      aliases: [],
+      ...(env[envKey(rawName, 'LABEL')]?.trim() ? { label: env[envKey(rawName, 'LABEL')]?.trim() } : {}),
+      aliases: parseList(env[envKey(rawName, 'ALIASES')]) ?? [],
       fromEnv: true,
       fromFile: false,
     });
@@ -313,8 +315,8 @@ function mergeFileEnv(drafts: Map<string, DraftEnvironment>, file: ConfigFile, p
       fromEnv: false,
       fromFile: false,
     };
-    draft.label = envFile.label ?? draft.label;
-    draft.aliases = envFile.aliases.length > 0 ? envFile.aliases : draft.aliases;
+    draft.label = draft.label ?? envFile.label;
+    draft.aliases = draft.aliases.length > 0 ? draft.aliases : envFile.aliases;
     // Environment variables win over the file for connection/auth fields.
     draft.baseUrl = draft.baseUrl ?? envFile.baseUrl;
     draft.authType = draft.authType ?? envFile.auth.type;
@@ -372,6 +374,37 @@ function parseList(raw: string | undefined): string[] | undefined {
   return items.length > 0 ? items : undefined;
 }
 
+function validateEnvironmentNames(drafts: Map<string, DraftEnvironment>, problems: ConfigProblem[]): void {
+  const owner = new Map<string, string>();
+  for (const draft of drafts.values()) {
+    owner.set(draft.name.toLowerCase(), draft.name);
+  }
+  for (const draft of drafts.values()) {
+    const seen = new Set<string>();
+    for (const rawAlias of draft.aliases) {
+      const alias = rawAlias.trim().toLowerCase();
+      if (!alias || alias === draft.name.toLowerCase()) continue;
+      if (seen.has(alias)) {
+        problems.push({
+          code: 'CONFIG_ERROR',
+          message: `环境 ${draft.name} 的别名 "${rawAlias}" 重复`,
+          hint: `检查 ${envKey(draft.name, 'ALIASES')} 是否写了多次`,
+        });
+        continue;
+      }
+      seen.add(alias);
+      const clash = owner.get(alias);
+      if (clash && clash !== draft.name) {
+        problems.push({
+          code: 'CONFIG_ERROR',
+          message: `环境 ${draft.name} 的别名 "${rawAlias}" 与其他环境（${clash}）重名`,
+          hint: '别名必须唯一，避免模型选错环境',
+        });
+      }
+    }
+  }
+}
+
 export function loadConfig(cli: CliOverrides = {}, env: NodeJS.ProcessEnv = process.env): LoadedConfig {
   const problems: ConfigProblem[] = [];
 
@@ -402,6 +435,8 @@ export function loadConfig(cli: CliOverrides = {}, env: NodeJS.ProcessEnv = proc
     DEFAULTS.concurrency;
   const verifySslDefault = parseBool(env[`${ENV_PREFIX}_VERIFY_SSL`], `${ENV_PREFIX}_VERIFY_SSL`, problems) ?? true;
   const caFileDefault = env[`${ENV_PREFIX}_CA_FILE`];
+
+  validateEnvironmentNames(drafts, problems);
 
   const environments: EnvironmentConfig[] = [];
   for (const draft of drafts.values()) {

@@ -28,7 +28,10 @@ function describe(payload: { defaultEnvironment: string; environments: Environme
   for (const env of payload.environments) {
     const probe = env.lastProbe ? `${env.lastProbe.jenkinsVersion} / ${env.lastProbe.latencyMs}ms` : '未探测';
     const flags = [env.policy.allowTrigger ? '可触发' : '禁触发', env.policy.requireConfirm ? '需确认' : '免确认'];
-    lines.push(`- ${env.name}${env.label ? `（${env.label}）` : ''}: ${env.baseUrl} · ${probe} · ${flags.join(' / ')}`);
+    const extras = [env.label, env.aliases.length > 0 ? `别名 ${env.aliases.join('/')}` : undefined]
+      .filter(Boolean)
+      .join('，');
+    lines.push(`- ${env.name}${extras ? `（${extras}）` : ''}: ${env.baseUrl} · ${probe} · ${flags.join(' / ')}`);
   }
   return lines.join('\n');
 }

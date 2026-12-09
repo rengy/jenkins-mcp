@@ -103,6 +103,7 @@ jenkins-mcp
 | `JENKINS_MCP_TIMEOUT_MS` | `30000` | 单次请求超时 |
 | `JENKINS_MCP_DOWNLOAD_DIR` | `./downloads` | 产物落盘目录 |
 | `JENKINS_MCP_HTTPS_PROXY` | 系统变量 | 出站代理 |
+| `JENKINS_MCP_LABEL` / `_ALIASES` | — | 默认环境的展示名与别名（0.1.2+） |
 
 每个环境的策略变量（前缀 `JENKINS_MCP_{ENV}_`）：
 
@@ -115,6 +116,7 @@ jenkins-mcp
 | `..._STRICT_OWN_BUILDS` | `false` | 只允许停止自己触发的构建 |
 | `..._VERIFY_SSL` / `..._CA_FILE` | `true` / — | TLS 校验与自签 CA |
 | `..._GITLAB_WEBHOOK_TOKEN` | — | GitLab webhook secret |
+| `..._LABEL` / `..._ALIASES` | — | 环境展示名与别名（0.1.2+） |
 
 ### 模式与工具集
 
