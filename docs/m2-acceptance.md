@@ -4,7 +4,7 @@
 |:---|:---|
 | 日期 | 2026-12-09 |
 | 范围 | M2 只读主链：`jobs` 6 个 + `builds` 5 个只读工具 |
-| 环境 | 开发 `https://jenkins.devx.fzyun.io`（2.479.1），真实凭证（未落盘） |
+| 环境 | 开发 `https://jenkins.example.com`（2.479.1），真实凭证（未落盘） |
 | 版本 | 0.2.0（基础）/ 0.3.0（追加只读批次） |
 | 工具数 | 19（discovery 2 + jobs 6 + builds 5 + artifacts 2 + queue 1 + nodes 2 + admin 1） |
 
@@ -31,15 +31,15 @@
 
 | 工具 | 参数 | 耗时 | 结果 |
 |:---|:---|:---:|:---|
-| `jenkins_list_jobs` | `folder=CodeCounter, limit=3` | 336ms | ✅ 共 25 个任务，返回 3 个，含最近构建 |
-| `jenkins_get_job` | `CodeCounter/cc_pubplatform` | 31ms | ✅ pipeline / success / 可构建 / 排队中 |
-| `jenkins_get_job_parameters` | `app-design-platform/adp-git` | 23ms | ✅ 1 个参数 `BRANCH: TextParameterDefinition = master` |
-| `jenkins_list_builds` | `adp-git, limit=3` | 23ms | ✅ #15 SUCCESS，时间已转 `+08:00` |
-| `jenkins_get_build` | `adp-git, 15` | 51ms | ✅ 耗时 431543ms，触发者 `guzhaoming(顾兆铭)` |
-| `jenkins_get_build_log` | `adp-git, 15, tail, 400` | 69ms | ✅ 返回末尾 400 字符，`nextStart=28157` |
-| `jenkins_get_build_stages` | `adp-git, 15` | 29ms | ✅ 4 个阶段 `checkout/build/push/deploy` 全 SUCCESS |
-| `jenkins_get_build_log` | `adp-git, 15, search "Finished"` | 37ms | ✅ 命中 1 处，第 278 行 |
-| `jenkins_get_job_env` | `CodeCounter/cc_pubplatform` | 46ms | ✅ `parameters` 可用；`injected` 返回 `supported:false` + 原因 |
+| `jenkins_list_jobs` | `folder=team, limit=3` | 336ms | ✅ 共 25 个任务，返回 3 个，含最近构建 |
+| `jenkins_get_job` | `team/other-job` | 31ms | ✅ pipeline / success / 可构建 / 排队中 |
+| `jenkins_get_job_parameters` | `team/sample-pipeline` | 23ms | ✅ 1 个参数 `BRANCH: TextParameterDefinition = master` |
+| `jenkins_list_builds` | `sample-pipeline, limit=3` | 23ms | ✅ #15 SUCCESS，时间已转 `+08:00` |
+| `jenkins_get_build` | `sample-pipeline, 15` | 51ms | ✅ 耗时 431543ms，触发者 `guzhaoming(顾兆铭)` |
+| `jenkins_get_build_log` | `sample-pipeline, 15, tail, 400` | 69ms | ✅ 返回末尾 400 字符，`nextStart=28157` |
+| `jenkins_get_build_stages` | `sample-pipeline, 15` | 29ms | ✅ 4 个阶段 `checkout/build/push/deploy` 全 SUCCESS |
+| `jenkins_get_build_log` | `sample-pipeline, 15, search "Finished"` | 37ms | ✅ 命中 1 处，第 278 行 |
+| `jenkins_get_job_env` | `team/other-job` | 46ms | ✅ `parameters` 可用；`injected` 返回 `supported:false` + 原因 |
 
 ---
 
@@ -100,7 +100,7 @@
 | `jenkins_get_node` | `journal_dev_builder` | ✅ 在线，执行器 0/1 忙 |
 | `jenkins_list_artifacts` | `cc_pubplatform #1954` | ✅ 0 个产物（示例构建无产物，端点与映射正常） |
 | `jenkins_download_artifact` | `relativePath="../etc/passwd"` | ✅ 正确拒绝：`PATH_NOT_ALLOWED` |
-| `jenkins_get_job_config` | `adp-git`（full 模式） | ✅ 返回 `FORBIDDEN` + 权限提示（账号无 `Job/ExtendedRead`，与 D15 一致） |
+| `jenkins_get_job_config` | `sample-pipeline`（full 模式） | ✅ 返回 `FORBIDDEN` + 权限提示（账号无 `Job/ExtendedRead`，与 D15 一致） |
 
 说明：
 

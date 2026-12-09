@@ -7,7 +7,7 @@ const environment: EnvironmentConfig = {
   name: 'test',
   aliases: [],
   baseUrl: 'https://jenkins.example.com',
-  auth: { type: 'apiToken', username: 'rengy', token: 'secret' },
+  auth: { type: 'apiToken', username: 'jenkins-bot', token: 'secret' },
   tls: { verify: true },
   policy: { allowTrigger: true, allowStop: true, requireConfirm: false, strictOwnBuilds: false },
   timeoutMs: 5_000,
@@ -48,10 +48,10 @@ describe('JenkinsClient', () => {
       .intercept({ path: '/whoAmI/api/json', method: 'GET' })
       .reply(
         200,
-        JSON.stringify({ authenticated: true, anonymous: false, name: 'rengy', authorities: ['authenticated'] }),
+        JSON.stringify({ authenticated: true, anonymous: false, name: 'jenkins-bot', authorities: ['authenticated'] }),
       );
     const who = await client.whoAmI();
-    expect(who?.name).toBe('rengy');
+    expect(who?.name).toBe('jenkins-bot');
     expect(who?.authorities).toEqual(['authenticated']);
   });
 
@@ -81,7 +81,7 @@ describe('JenkinsClient', () => {
   it('带上 Basic 认证头', async () => {
     const client = clientWithMock();
     const pool = mock!.get('https://jenkins.example.com');
-    const expected = `Basic ${Buffer.from('rengy:secret').toString('base64')}`;
+    const expected = `Basic ${Buffer.from('jenkins-bot:secret').toString('base64')}`;
     pool
       .intercept({ path: '/api/json?tree=jobs[name]{0,1}', method: 'GET', headers: { authorization: expected } })
       .reply(200, '{}', { headers: { 'x-jenkins': '2.387.1' } });

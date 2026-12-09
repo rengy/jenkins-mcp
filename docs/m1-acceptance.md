@@ -4,7 +4,7 @@
 |:---|:---|
 | 日期 | 2026-12-09 |
 | 范围 | M1 骨架：配置/多环境/双传输/错误模型 + 2 个 discovery 工具 |
-| 环境 | 开发 `https://jenkins.devx.fzyun.io`（2.479.1） |
+| 环境 | 开发 `https://jenkins.example.com`（2.479.1） |
 | 凭证 | 取自运行进程环境的 `JENKINS_BASE_URL` / `JENKINS_USER` / `JENKINS_API_TOKEN`；未写入任何文件、未出现在输出中 |
 | 版本 | 0.1.0 |
 
@@ -46,8 +46,8 @@ exit code: 2
 ```
 valid: true
 sources: {"environments":{"default":"env","test":"env"}}
-default  https://jenkins.devx.fzyun.io  rengy  token=***  requireConfirm=false  source=env
-test     https://jenkins.devx.fzyun.io  rengy  token=***  requireConfirm=true   source=env
+default  https://jenkins.example.com  jenkins-bot  token=***  requireConfirm=false  source=env
+test     https://jenkins.example.com  jenkins-bot  token=***  requireConfirm=true   source=env
 ```
 
 - 命名约定生效：`JENKINS_MCP_TEST_BASE_URL` → 环境 `test`。
@@ -63,12 +63,12 @@ test     https://jenkins.devx.fzyun.io  rengy  token=***  requireConfirm=true   
 ```json
 {
   "environment": "default",
-  "baseUrl": "https://jenkins.devx.fzyun.io",
+  "baseUrl": "https://jenkins.example.com",
   "jenkinsVersion": "2.479.1",
   "profile": "mid",
-  "sessionId": "3d0245ef",
+  "sessionId": "session-abcd1234",
   "latencyMs": 527,
-  "auth": { "authenticated": true, "user": "rengy", "authorities": ["<信息安全小组>", "authenticated", "<部门>"] },
+  "auth": { "authenticated": true, "user": "jenkins-bot", "authorities": ["<信息安全小组>", "authenticated", "<部门>"] },
   "capabilities": { "whoAmI": true, "crumb": true },
   "problems": []
 }
@@ -89,7 +89,7 @@ test     https://jenkins.devx.fzyun.io  rengy  token=***  requireConfirm=true   
 | `initialize`（客户端请求 2026-07-28） | ✅ 协商为 `2025-11-25`，`serverInfo: jenkins-mcp/0.1.0` |
 | `tools/list` | ✅ 返回 `jenkins_list_environments`、`jenkins_probe_environment` |
 | `tools/call` `jenkins_list_environments` | ✅ "共 2 个环境，默认 default" + 两行环境摘要 |
-| `tools/call` `jenkins_probe_environment{environment:"test"}` | ✅ "环境 test 可达：Jenkins 2.479.1（profile=mid），耗时 139ms；身份：rengy" |
+| `tools/call` `jenkins_probe_environment{environment:"test"}` | ✅ "环境 test 可达：Jenkins 2.479.1（profile=mid），耗时 139ms；身份：jenkins-bot" |
 
 stdout 只有 JSON-RPC；日志全部走 stderr（`server.start` / `transport.ready`）。
 

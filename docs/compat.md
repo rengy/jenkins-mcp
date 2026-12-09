@@ -4,7 +4,7 @@
 |:---|:---|
 | 目的 | 为 jenkins-mcp 的版本适配提供依据：哪些接口稳定、哪些随插件变化、哪些行为有坑 |
 | 日期 | 2026-12-09 |
-| 目标环境 | 开发 `jenkins.devx.fzyun.io`（2.479.1）；测试 `jenkins.test.fzyun.io`（2.387.1） |
+| 目标环境 | 开发 `jenkins.example.com`（2.479.1）；测试 `jenkins-test.example.com`（2.387.1） |
 | 对照版本 | 当前 LTS 2.580.3（2026-11-25）、weekly 2.593（2026-12-01） |
 | 证据等级 | **实测**＝本次从目标环境响应头直接读到；**变更日志**＝官方 changelog；**推断**＝按版本规律判断，待有凭证时验证 |
 
@@ -32,7 +32,7 @@
 | `GET /api/json` | `403` | `403` + 跳转 `/login` |
 | `x-jenkins` | **2.479.1** | **2.387.1** |
 | `x-hudson` | `1.395` | `1.395` |
-| `x-jenkins-session` | `3d0245ef` | `64d90696` |
+| `x-jenkins-session` | `session-abcd1234` | `session-efgh5678` |
 | `Server` | 无（前置反代，HTTP/2） | `Jetty(10.0.13)` |
 | 错误口令请求 `/crumbIssuer/api/json` | `401`（HTTP Basic 认证面） | 未探测 |
 | 协议 | HTTP/2 | HTTP/2 |
@@ -52,7 +52,7 @@
 
 | 端点 | 结果 | 关键字段 |
 |:---|:---|:---|
-| `GET /whoAmI/api/json` | 200 | `authenticated:true`、`anonymous:false`、`name:"rengy"`、`authorities:[3 项，含中文权限组]` |
+| `GET /whoAmI/api/json` | 200 | `authenticated:true`、`anonymous:false`、`name:"jenkins-bot"`、`authorities:[3 项，含中文权限组]` |
 | `GET /crumbIssuer/api/json` | 200 | `_class`、`crumb`、`crumbRequestField:"Jenkins-Crumb"`（但 API Token 请求不需要它） |
 | `GET /api/json?tree=jobs[...]` | 200 | 64 个顶层项，全部 `com.cloudbees.hudson.plugins.folder.Folder`；视图仅 `all`（`hudson.model.AllView`） |
 | `GET /job/{folder}/api/json?tree=jobs[...]` | 200 | 任务类型 `WorkflowJob`；`color` 含 `blue` / `disabled` |
@@ -75,15 +75,15 @@
 
 | 端点 | 结果 | 说明 |
 |:---|:---|:---|
-| `GET /whoAmI/api/json` | 200 | `name=rengy`，3 个权限组 |
+| `GET /whoAmI/api/json` | 200 | `name=jenkins-bot`，3 个权限组 |
 | `GET /crumbIssuer/api/json` | 200 | CSRF 已启用 |
 | `GET /api/json?tree=jobs[...]` | 200 | 目录可读 |
-| `GET /job/mbd/job/010.mbd-common-v3/api/json` | 200 | pipeline，最近构建 #2361 SUCCESS |
+| `GET /job/team/job/sample-job/api/json` | 200 | pipeline，最近构建 #2361 SUCCESS |
 | `GET /job/.../config.xml` | **403** | 缺 `Job/ExtendedRead`（与开发环境一致） |
 | `GET /project/...`（webhook GET） | 404 | 端点只接受 POST |
 | `POST http://.../project/...` | 301 | 跳 https，GitLab 侧应直接配 https |
-| `POST /job/.../build` | **403** | `rengy is missing the Job/Build permission` |
-| `POST /project/mbd/010.mbd-common-v3`（GitLab webhook） | **200 / 500** | 字段不全的 payload 返回 500（缺 `repository` 等字段，日志 ID `92a8aa45…`/`c73c…`/`3f08…`）；**完整的 GitLab push payload 返回 200 并触发构建 #2362**（`GitLabWebHookCause`，日志首行 `Started by GitLab push by mcp test`） |
+| `POST /job/.../build` | **403** | `jenkins-bot is missing the Job/Build permission` |
+| `POST /project/team/sample-job`（GitLab webhook） | **200 / 500** | 字段不全的 payload 返回 500（缺 `repository` 等字段，日志 ID `92a8aa45…`/`c73c…`/`3f08…`）；**完整的 GitLab push payload 返回 200 并触发构建 #2362**（`GitLabWebHookCause`，日志首行 `Started by GitLab push by mcp test`） |
 
 **结论**：
 
@@ -91,7 +91,7 @@
    不是代码问题；webhook 触发以 SYSTEM 身份运行，因此两条路径的权限表现不同。
 2. GitLab webhook **可用**，但有前提：payload 必须是完整的 GitLab push 结构（缺 `repository`/`project`
    等字段会 500）；webhook 地址必须用 **https**（http 会 301 到 https，GitLab 的 POST 可能被降级为 GET）。
-3. 要验证 MCP 触发，需要给账号补 `Job/Build`（或使用有该权限的账号），再在 `mbdp` 下用自建 job 跑。
+3. 要验证 MCP 触发，需要给账号补 `Job/Build`（或使用有该权限的账号），再在 `sandbox` 下用自建 job 跑。
 
 **两条必须落到实现里的结论**：
 
@@ -280,7 +280,7 @@
 
 | 序号 | 验证项 | 结果 |
 |:---|:---|:---|
-| V1 | `GET /whoAmI/api/json` | ✅ 200，`name=rengy`，`authorities` 3 项（含中文权限组） |
+| V1 | `GET /whoAmI/api/json` | ✅ 200，`name=jenkins-bot`，`authorities` 3 项（含中文权限组） |
 | V2 | `GET /crumbIssuer/api/json` | ✅ 200，返回 `crumb` 与 `crumbRequestField`；API Token 请求不需要它 |
 | V3 | `GET /api/json?tree=jobs[...]` | ✅ 200，64 个顶层 Folder，1 个 AllView |
 | V4 | Pipeline job 的 `wfapi/describe` | ✅ 200，`stages[]` 含 `checkout/build/push/deploy` |

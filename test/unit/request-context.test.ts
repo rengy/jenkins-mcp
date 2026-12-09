@@ -7,7 +7,7 @@ import { parseRequestOverrides, requestContext } from '../../src/transports/requ
 
 const env = {
   JENKINS_MCP_BASE_URL: 'https://jenkins.devx.example.com',
-  JENKINS_MCP_USER: 'rengy',
+  JENKINS_MCP_USER: 'jenkins-bot',
   JENKINS_MCP_API_TOKEN: 'secret',
 };
 

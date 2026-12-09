@@ -3,7 +3,7 @@
 | 项 | 内容 |
 |:---|:---|
 | 版本 | v0.1（与 [`design.md`](./design.md) v0.1 配套） |
-| 范围 | 24 个工具的参数、返回、错误、上游端点与可见性 |
+| 范围 | 25 个工具的参数、返回、错误、上游端点与可见性 |
 | 约定 | 所有工具名 `jenkins_` 前缀；参数 camelCase；时间 ISO-8601（`Asia/Shanghai`）+ 毫秒原值 |
 
 ---
@@ -86,7 +86,7 @@
   "environments": [
     {
       "name": "default", "label": "开发环境", "aliases": ["dev", "development", "开发"],
-      "baseUrl": "https://jenkins.devx.fzyun.io",
+      "baseUrl": "https://jenkins.example.com",
       "authType": "apiToken",
       "allowTrigger": true, "requireConfirm": false,
       "jenkinsVersion": "2.479.1", "reachable": true
@@ -114,12 +114,12 @@
 ```jsonc
 {
   "environment": "test",
-  "baseUrl": "https://jenkins.test.fzyun.io",
+  "baseUrl": "https://jenkins-test.example.com",
   "jenkinsVersion": "2.387.1",
   "profile": "legacy",
-  "sessionId": "64d90696",
+  "sessionId": "session-efgh5678",
   "latencyMs": 128,
-  "auth": { "authenticated": true, "user": "rengy", "authorities": ["authenticated"] },
+  "auth": { "authenticated": true, "user": "jenkins-bot", "authorities": ["authenticated"] },
   "capabilities": {
     "whoAmI": true, "crumb": true, "pipeline": true,
     "testReport": false, "injectedEnv": false, "pluginManager": false
@@ -346,7 +346,7 @@
 { "number": 128, "result": "FAILURE", "building": false, "url": "...",
   "timestamp": "2026-12-08T22:14:03+08:00", "durationMs": 184000, "estimatedDurationMs": 200000,
   "displayName": "#128", "description": null,
-  "causes": [{ "type": "user", "userId": "rengy", "shortDescription": "由用户 rengy 启动" }],
+  "causes": [{ "type": "user", "userId": "jenkins-bot", "shortDescription": "由用户 jenkins-bot 启动" }],
   "parameters": [{ "name": "BRANCH", "value": "main" }] }
 ```
 
@@ -712,5 +712,5 @@
 | `jenkins_get_system_info` | ❌ | ❌ | ✅ | ❌ |
 
 - `read-only` = 18 个；`standard` = 21 个；`full` = 24 个。
-- 默认 toolset 为 `discovery,jobs,builds,artifacts,queue`（5 组 19 个工具）；`nodes` 与 `admin` 需显式开启。
+- 默认 toolset 为 `discovery,jobs,builds,artifacts,queue`（5 组 20 个工具）；`nodes` 与 `admin` 需显式开启。
 - 默认 5 组下的三档：`read-only` 16 / `standard` 19 / `full` 19；全量 6 组才是 18 / 21 / 24。

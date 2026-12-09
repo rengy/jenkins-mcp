@@ -5,7 +5,7 @@ import { EnvironmentResolver } from '../../src/services/environment-resolver.js'
 
 const env = {
   JENKINS_MCP_BASE_URL: 'https://jenkins.devx.example.com',
-  JENKINS_MCP_USER: 'rengy',
+  JENKINS_MCP_USER: 'jenkins-bot',
   JENKINS_MCP_API_TOKEN: 'token-default',
   JENKINS_MCP_TEST_BASE_URL: 'https://jenkins.test.example.com',
   JENKINS_MCP_TEST_USER: 'tester',

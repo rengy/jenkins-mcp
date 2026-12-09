@@ -3,8 +3,8 @@
 | 项 | 内容 |
 |:---|:---|
 | 日期 | 2026-12-09 |
-| 实测环境 | `https://jenkins.devx.fzyun.io`（2.479.1），使用 `JENKINS_USER` + `JENKINS_API_TOKEN` 真实调用 |
-| 测试环境 | `https://jenkins.test.fzyun.io`（2.387.1）尚未取凭证，标 ⏳ |
+| 实测环境 | `https://jenkins.example.com`（2.479.1），使用 `JENKINS_USER` + `JENKINS_API_TOKEN` 真实调用 |
+| 测试环境 | `https://jenkins-test.example.com`（2.387.1）尚未取凭证，标 ⏳ |
 | 证据标记 | ✅ 实测通过｜⚠️ 实测返回不可用（权限/插件）｜⏳ 待验证 |
 | 配套 | [`design.md`](./design.md)（决策）、[`tools.md`](./tools.md)（契约）、[`compat.md`](./compat.md)（版本差异） |
 
@@ -21,13 +21,13 @@
 | 队列 | 12 条，`hudson.model.Queue$BlockedItem`，`params` 是字符串 |
 | 认证 | API Token（Basic）可用，`crumbIssuer` 返回 200 但**不需要** crumb |
 | 权限 | 无 `Overall/Administer`（`pluginManager` 403）、无 `Job/ExtendedRead`（`config.xml` 403） |
-| 身份 | `whoAmI` → `{"name":"rengy","authenticated":true,"authorities":["<公司-信息安全小组>","authenticated","<部门>"]}` |
+| 身份 | `whoAmI` → `{"name":"jenkins-bot","authenticated":true,"authorities":["<公司-信息安全小组>","authenticated","<部门>"]}` |
 
 > 令牌只从进程环境读取用于本次探测，未写入任何文件、未出现在文档与日志中。
 
 ---
 
-## 2. 主表（24 个工具）
+## 2. 主表（25 个工具）
 
 | # | 工具 | 用途 | 参数 | Jenkins 接口 | 实测 |
 |:--:|:---|:---|:---|:---|:--:|
@@ -75,7 +75,7 @@ GET /pluginManager/api/json?depth=0        → deep 且需要管理员
 ```
 
 实测 `whoAmI` 返回：`{"_class":"hudson.security.WhoAmI","anonymous":false,"authenticated":true,
-"authorities":[...],"name":"rengy"}`；`crumbIssuer` 返回 `_class` / `crumb` / `crumbRequestField`。
+"authorities":[...],"name":"jenkins-bot"}`；`crumbIssuer` 返回 `_class` / `crumb` / `crumbRequestField`。
 
 ### 3.2 jobs
 
@@ -184,7 +184,7 @@ GET /job/x/{n}/logText/progressiveText?start={cursor}   → 正文 + X-Text-Size
 GET /job/x/{n}/consoleText                              → 渲染后的纯文本（无 Content-Length）
 ```
 
-实测（adp-git #15）：
+实测（sample-pipeline #15）：
 
 | 端点 | 返回 |
 |:---|:---|
@@ -278,7 +278,7 @@ GET /computer/{name}/api/json?tree=...
 
 | 编号 | 发现 | 影响 | 处理 |
 |:---|:---|:---|:---|
-| C1 | Jenkins 返回的 `url` 是 **`http://jenkins.devx.fzyun.io/...`**，与 `baseUrl` 的 `https://` 不一致 | 直接把 url 给模型会生成 http 链接，反代下可能打不开 | **统一按 baseUrl 归一化**：把返回 URL 的 scheme+host 替换为配置的 baseUrl |
+| C1 | Jenkins 返回的 `url` 是 **`http://jenkins.example.com/...`**，与 `baseUrl` 的 `https://` 不一致 | 直接把 url 给模型会生成 http 链接，反代下可能打不开 | **统一按 baseUrl 归一化**：把返回 URL 的 scheme+host 替换为配置的 baseUrl |
 | C2 | `X-Text-Size` 是原始偏移（含 console notes），≠ 可见文本长度 | 日志分块的游标算法 | 见 #12 的 4 条校正 |
 | C3 | 已结束构建**没有** `X-More-Data` 头 | 判断"是否完整" | 缺失视为 `false` |
 | C4 | 404 返回 HTML 重定向页，不是 JSON | 错误映射 | 按状态码映射，不看 body；`Content-Type` 不是 JSON 时给通用 `NOT_FOUND` |

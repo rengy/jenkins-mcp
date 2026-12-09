@@ -1,123 +1,252 @@
 # jenkins-mcp
 
-把 Jenkins 的 REST API 收敛成一组契约稳定、按环境隔离、按风险分级的 MCP 工具：
-既能 `npx` 本地起，也能内网 HTTP 常驻给团队共用；兼容 2.387.1 / 2.479.1 / 2.58x+。
+[![npm](https://img.shields.io/npm/v/@fzdz/jenkins-mcp.svg)](https://www.npmjs.com/package/@fzdz/jenkins-mcp)
+[![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![node](https://img.shields.io/badge/node-%3E%3D22.19-brightgreen.svg)](package.json)
 
-> **当前状态：`0.1.0` 已发布到 npm；`main` 分支包含尚未发布的 `0.1.1` 变更。**
-> 25 个工具（21 只读 + 触发/停止/取消 + webhook 触发），96 个单测通过，
-> 开发环境（2.479.1）真机验证。验收记录：[M1](docs/m1-acceptance.md) · [M2](docs/m2-acceptance.md) · [M3](docs/m3-acceptance.md) · [M4](docs/m4-acceptance.md)。
+把 Jenkins 的 REST API 收敛成一组**契约稳定、按环境隔离、按风险分级**的 MCP 工具。
+既能 `npx` 本地起，也能内网 HTTP 常驻给团队共用；对 Jenkins 版本差异做能力探测与降级，
+不写版本分支。
 
-## 设计文档
+---
 
-| 文档 | 内容 |
-|:---|:---|
-| [docs/design.md](docs/design.md) | 总体设计：目标、竞品分析、14 项关键决策、架构、多环境模型、传输、配置、安全、里程碑、风险 |
-| [docs/tools.md](docs/tools.md) | 工具契约：24 个工具的参数、返回、错误码、需求映射与可见性矩阵 |
-| [docs/api-mapping.md](docs/api-mapping.md) | 工具 → Jenkins 接口映射：主表 + 逐工具端点 + 12 条实测校准 |
-| [docs/compat.md](docs/compat.md) | 版本差异：2.387.1 / 2.479.1 / 2.58x 实测画像、端点矩阵、插件依赖、10 个坑 |
-| [docs/dependencies.md](docs/dependencies.md) | 三方依赖：运行时 6 个、开发 8 个、不引入清单、出品方与发布坐标 |
-| [docs/configuration.md](docs/configuration.md) | 配置与多环境：启动必填项、全部环境变量、配置文件、解析算法、隔离与缓存 |
-| [docs/m1-acceptance.md](docs/m1-acceptance.md) | M1 验收记录：构建/测试/真机探测/stdio/HTTP 的实测结果 |
-| [docs/m2-acceptance.md](docs/m2-acceptance.md) | M2 验收记录：13 个工具的实测耗时、日志分块、降级行为 |
-| [docs/m3-acceptance.md](docs/m3-acceptance.md) | M3 验收记录：写操作的安全路径、确认令牌与策略 |
-| [docs/m4-acceptance.md](docs/m4-acceptance.md) | M4 验收记录：管理员只读工具与 24 工具全貌 |
-| [docs/webhook-plan.md](docs/webhook-plan.md) | 规划：通过 GitLab webhook 触发构建（新工具、payload 构造、安全与模拟方案） |
-| [docs/m5-acceptance.md](docs/m5-acceptance.md) | M5 验收：webhook 工具的单测、dryRun 与真机阻塞点 |
-| [docs/release.md](docs/release.md) | 发布流程：tag 规则、首次发布与 OIDC 可信发布配置 |
+## 功能
 
-## 目标环境
+- **25 个工具**：环境探测、任务与构建查询、日志、阶段、测试报告、产物下载、节点、队列，
+  以及触发/停止/取消与 GitLab webhook 触发。
+- **多环境**：默认环境 + 任意多个命名环境，环境之间凭证与策略隔离。
+- **双传输**：stdio（本机客户端）与 Streamable HTTP（`POST /mcp`、`GET /healthz`、Bearer 鉴权）。
+- **风险分级**：`read-only` / `standard` / `full` 三档模式，按工具集裁剪；写操作支持
+  dryRun、确认令牌、触发者校验，webhook 触发默认关闭。
+- **真实环境适配**：`X-Text-Size` 日志游标、console notes 剥离、tail 自适应窗口、
+  `http://` URL 归一化、缺失端点降级为 `supported:false`。
+- **基础设施**：出站代理（`NO_PROXY` 后缀/通配）、自签 CA、请求级凭证头、产物落盘白名单。
 
-| 环境 | 地址 | 版本 | 状态 |
-|:---|:---|:---|:---|
-| 开发 | `https://jenkins.devx.fzyun.io` | 2.479.1 | 已 EOL（2025-02-05），建议升到 2.479.3 |
-| 测试 | `https://jenkins.test.fzyun.io` | 2.387.1 | 已 EOL（2023-05-31），建议排期升级 |
-| 主流参照 | — | 2.580.3（LTS）/ 2.593（weekly） | Java 21+ |
+---
 
-## 能力概览
+## 快速开始
 
-**已实现（M2）**
+需要 Node.js ≥ 22.19。
 
-- 多环境：`JENKINS_MCP_BASE_URL/USER/API_TOKEN`（默认环境）与 `JENKINS_MCP_{ENV}_*`（自定义环境）自动发现
-- 双传输：stdio 与 Streamable HTTP（`POST /mcp`、`GET /healthz`、Bearer 鉴权）
-- 25 个工具：
-  - discovery 2：`list_environments`、`probe_environment`
-  - jobs 6：`list_projects`、`list_jobs`、`search_jobs`、`get_job`、`get_job_parameters`、`get_job_env`
-  - builds 8：5 个只读 + `trigger_build`（校验/dryRun/确认）、`stop_build`、`trigger_webhook`（默认关闭）
-  - artifacts 2：`list_artifacts`、`download_artifact`（落盘白名单 + sha256）
-  - queue 2：`list_queue`、`cancel_queue_item`
-  - nodes 2：`list_nodes`、`get_node`（需显式开启 nodes）
-  - admin 3：`get_job_config`、`list_plugins`、`get_system_info`（full 模式）
-- 日志：`X-Text-Size` 游标、console notes 剥离、tail 自适应窗口、search 走 `consoleText`
-- 基础设施：`ProxyAgent` 代理（`--https-proxy` / `HTTPS_PROXY`，支持 `NO_PROXY`）、HTTP 请求级凭证头（默认关闭）
-- 自检：`--dry-run`、`--print-tools`、`--probe-env <name>`
+### 方式一：stdio（推荐，本机使用）
 
-**规划（后续）**
-
-- 基础设施：`ProxyAgent`、请求级凭证头、密码 + crumb 会话加固
-- 测试环境 2.387.1 回归、专用冒烟 job 的真实触发/停止验收
-- 三档模式：全量 18 / 21 / 24；默认 5 组（discovery/jobs/builds/artifacts/queue）下 16 / 19 / 19
-- 版本适配：`X-Jenkins` 定档 + 插件能力探测 + 缺失降级，不写版本分支
-- 日志：默认只取尾部，服务端检索；游标用 `X-Text-Size` 原始偏移，返回 `nextStart`
-- URL 归一化：Jenkins 返回的 `url` 是 `http://`，统一按 `baseUrl` 改写
-
-## 用法
-
-```bash
-# 本地免安装
-npx -y @fzdz/jenkins-mcp@latest
-
-# 全局安装
-npm i -g @fzdz/jenkins-mcp && jenkins-mcp
-
-# HTTP 常驻
-jenkins-mcp --transport http --host 0.0.0.0 --port 8971 --auth-token-env JENKINS_MCP_HTTP_TOKEN
+```json
+{
+  "mcpServers": {
+    "jenkins": {
+      "command": "npx",
+      "args": ["-y", "@fzdz/jenkins-mcp"],
+      "env": {
+        "JENKINS_MCP_BASE_URL": "https://jenkins.example.com",
+        "JENKINS_MCP_USER": "jenkins-bot",
+        "JENKINS_MCP_API_TOKEN": "<your-api-token>"
+      }
+    }
+  }
+}
 ```
 
-多环境**只靠环境变量**就能跑，不需要配置文件：
+也可以全局安装：
 
 ```bash
-# 默认环境（名为 default）
-export JENKINS_MCP_BASE_URL="https://jenkins.devx.fzyun.io"
-export JENKINS_MCP_USER="rengy"
-export JENKINS_MCP_API_TOKEN="<dev token>"
+npm i -g @fzdz/jenkins-mcp
+jenkins-mcp --dry-run          # 查看发现到的环境与生效配置
+```
 
-# 自定义环境 test / stage
-export JENKINS_MCP_TEST_BASE_URL="https://jenkins.test.fzyun.io"
-export JENKINS_MCP_TEST_USER="rengy"
-export JENKINS_MCP_TEST_API_TOKEN="<test token>"
+### 方式二：HTTP 常驻（团队共享）
+
+```bash
+export JENKINS_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"
+jenkins-mcp --transport http --host 127.0.0.1 --port 8971 --path /mcp
+```
+
+- 端点：`POST /mcp`，健康检查：`GET /healthz`
+- 鉴权：`Authorization: Bearer <token>`
+- 监听非回环地址时必须设置令牌，否则拒绝启动（除非显式 `--allow-insecure-http`）
+
+### 多环境
+
+命名规则：`JENKINS_MCP_{ENV}_BASE_URL` 定义环境 `{ENV}`，配套 `_USER` 与 `_API_TOKEN`。
+
+```bash
+# 默认环境
+export JENKINS_MCP_BASE_URL="https://jenkins.example.com"
+export JENKINS_MCP_USER="jenkins-bot"
+export JENKINS_MCP_API_TOKEN="<dev-token>"
+
+# 环境 test
+export JENKINS_MCP_TEST_BASE_URL="https://jenkins-test.example.com"
+export JENKINS_MCP_TEST_USER="jenkins-bot"
+export JENKINS_MCP_TEST_API_TOKEN="<test-token>"
 export JENKINS_MCP_TEST_REQUIRE_CONFIRM="true"
 
 jenkins-mcp
 ```
 
-命名规则：`JENKINS_MCP_{ENV}_BASE_URL` 定义环境 `{ENV}`（小写），配套 `_USER` 与 `_API_TOKEN`。
-配置文件可选，只在需要 `label`/`aliases` 时补，完整规则见
-[docs/configuration.md](docs/configuration.md)。
+工具调用时传 `environment` 切换；`list_environments` 会列出所有环境及其策略。
 
-> 包名已定为 `@fzdz/jenkins-mcp`（`bin` 仍为 `jenkins-mcp`）。`@fzdz` scope 尚未在公共 npm 建组织，
-> 因此上面的 `npx` 命令**在发布前不可用**，请先用本地方式运行（见下）。
+---
+
+## 配置
+
+常用变量（完整清单见 [docs/deploy.md](docs/deploy.md)）：
+
+| 变量 | 默认 | 说明 |
+|:---|:---|:---|
+| `JENKINS_MCP_BASE_URL` | — | 默认环境地址 |
+| `JENKINS_MCP_USER` | — | 用户名 |
+| `JENKINS_MCP_API_TOKEN` | — | API Token（优先于密码） |
+| `JENKINS_MCP_DEFAULT_ENV` | `default` | 默认环境名 |
+| `JENKINS_MCP_MODE` | `standard` | `read-only` / `standard` / `full` |
+| `JENKINS_MCP_TOOLSETS` | 5 组 | `discovery,jobs,builds,artifacts,queue` |
+| `JENKINS_MCP_HTTP_TOKEN` | — | HTTP Bearer 令牌 |
+| `JENKINS_MCP_TIMEOUT_MS` | `30000` | 单次请求超时 |
+| `JENKINS_MCP_DOWNLOAD_DIR` | `./downloads` | 产物落盘目录 |
+| `JENKINS_MCP_HTTPS_PROXY` | 系统变量 | 出站代理 |
+
+每个环境的策略变量（前缀 `JENKINS_MCP_{ENV}_`）：
+
+| 变量 | 默认 | 说明 |
+|:---|:---|:---|
+| `..._ALLOW_TRIGGER` | `true` | 允许触发构建 |
+| `..._ALLOW_STOP` | `true` | 允许停止构建 |
+| `..._ALLOW_WEBHOOK_TRIGGER` | `false` | 允许 GitLab webhook 触发 |
+| `..._REQUIRE_CONFIRM` | `false` | 写操作需二次确认令牌 |
+| `..._STRICT_OWN_BUILDS` | `false` | 只允许停止自己触发的构建 |
+| `..._VERIFY_SSL` / `..._CA_FILE` | `true` / — | TLS 校验与自签 CA |
+| `..._GITLAB_WEBHOOK_TOKEN` | — | GitLab webhook secret |
+
+### 模式与工具集
+
+| 模式 | 可见工具 | 说明 |
+|:---|:---:|:---|
+| `read-only` | 16 | 只读，无写操作与管理员工具 |
+| `standard` | 20 | 默认，含触发/停止/取消/webhook |
+| `full` | 25 | 额外开放 admin 工具（配置、插件、系统信息） |
+
+工具集：`discovery`、`jobs`、`builds`、`artifacts`、`queue`、`nodes`（需显式开启）、`admin`（仅 full）。
+
+### 写操作安全
+
+- `trigger_build`：参数校验 → `dryRun` 预览 → `requireConfirm` 环境二次确认 → 解析队列号；
+- `stop_build`：先确认 `building`，`strictOwnBuilds` 校验触发者；
+- `cancel_queue_item`：只能取消未开跑的排队条目；
+- `trigger_webhook`：默认关闭；该通道由 Jenkins 插件以 SYSTEM 身份执行，开启需谨慎。
+
+---
+
+## 工具
+
+### discovery（2）
+
+| 工具 | 说明 |
+|:---|:---|
+| `jenkins_list_environments` | 列出可用环境、默认环境与策略 |
+| `jenkins_probe_environment` | 探测可达性、版本、身份与能力 |
+
+### jobs（6）
+
+| 工具 | 说明 |
+|:---|:---|
+| `jenkins_list_projects` | 列出顶层目录/项目 |
+| `jenkins_list_jobs` | 列出任务（可按目录、名称过滤） |
+| `jenkins_search_jobs` | 按关键字搜索任务 |
+| `jenkins_get_job` | 任务详情（状态、最近构建、健康度） |
+| `jenkins_get_job_parameters` | 构建参数定义 |
+| `jenkins_get_job_env` | 环境变量（`injectedEnvVars`，缺失时降级） |
+
+### builds（8）
+
+| 工具 | 说明 |
+|:---|:---|
+| `jenkins_list_builds` | 构建列表（分页、过滤） |
+| `jenkins_get_build` | 单次构建详情与 cause |
+| `jenkins_get_build_log` | 日志：head/tail/区间/搜索，游标基于 `X-Text-Size` |
+| `jenkins_get_build_stages` | Pipeline 阶段（`wfapi`，缺失降级） |
+| `jenkins_get_build_tests` | 测试报告（`testReport`，缺失降级） |
+| `jenkins_trigger_build` | 触发构建（参数校验、dryRun、确认令牌） |
+| `jenkins_stop_build` | 停止运行中的构建 |
+| `jenkins_trigger_webhook` | 模拟 GitLab push 触发（默认关闭） |
+
+### artifacts / queue / nodes（6）
+
+| 工具 | 说明 |
+|:---|:---|
+| `jenkins_list_artifacts` | 产物列表（大小、路径） |
+| `jenkins_download_artifact` | 下载产物到白名单目录，返回 sha256 |
+| `jenkins_list_queue` | 队列条目 |
+| `jenkins_cancel_queue_item` | 取消未开跑的排队条目 |
+| `jenkins_list_nodes` | 节点列表（仅显式开启 nodes） |
+| `jenkins_get_node` | 节点详情 |
+
+### admin（3，仅 full）
+
+| 工具 | 说明 |
+|:---|:---|
+| `jenkins_get_job_config` | 任务 `config.xml`（默认脱敏） |
+| `jenkins_list_plugins` | 插件清单（需 Overall/Administer） |
+| `jenkins_get_system_info` | 系统属性/环境变量（需 Overall/Administer） |
+
+---
+
+## 部署
+
+stdio 直接由客户端拉起；HTTP 常驻建议放在 TLS 之后，用 systemd 或容器运行。
+
+```bash
+# 自检
+jenkins-mcp --dry-run
+jenkins-mcp --print-tools
+jenkins-mcp --probe-env default
+curl -s http://127.0.0.1:8971/healthz
+```
+
+systemd、nginx、Docker 示例与完整环境变量清单见 [docs/deploy.md](docs/deploy.md)。
+
+---
 
 ## 开发
 
 ```bash
 npm install
-npm run check        # biome + tsc + vitest
-npm run build        # 产出 dist/
-
-# 本地运行（等价于安装后的 jenkins-mcp）
+npm run check     # biome + tsc + vitest
+npm run build     # 产出 dist/
 npm run dev -- --help
-node dist/index.js --dry-run
-node dist/index.js --probe-env default
 ```
 
-自检命令：
+- 测试：`vitest`，96 个用例，覆盖客户端、配置发现、服务与工具契约；
+- CI：`.github/workflows/ci.yml`（Node 22/24）、`security.yml`（CodeQL / 依赖审查 / audit）；
+- 发布：tag `v*` 触发 `.github/workflows/publish.yml`，OIDC 可信发布 + provenance，见 [docs/release.md](docs/release.md)。
 
-| 命令 | 作用 |
+### 目录
+
+```text
+src/
+  config/       配置发现与校验（环境变量 + 可选文件）
+  jenkins/      HTTP 客户端、错误映射、DTO、日志与路径
+  services/     业务服务（构建、任务、产物、队列、节点、写操作、webhook）
+  tools/        MCP 工具定义与注册
+  transports/   stdio 与 Streamable HTTP
+  infra/        日志、代理、确认令牌
+test/unit/      单元测试（MockAgent）
+docs/           设计、契约、兼容性、部署、验收记录
+```
+
+---
+
+## 文档
+
+| 文档 | 内容 |
 |:---|:---|
-| `jenkins-mcp --dry-run` | 打印发现到的环境、来源与生效配置（Token 掩码） |
-| `jenkins-mcp --print-tools` | 打印当前 mode/toolset 下注册的工具 |
-| `jenkins-mcp --probe-env <name>` | 连一次目标环境，输出版本/身份/能力后退出 |
+| [docs/design.md](docs/design.md) | 总体设计与关键决策 |
+| [docs/tools.md](docs/tools.md) | 工具契约：参数、返回、错误码 |
+| [docs/compat.md](docs/compat.md) | Jenkins 版本差异与降级策略 |
+| [docs/configuration.md](docs/configuration.md) | 配置解析与多环境模型 |
+| [docs/deploy.md](docs/deploy.md) | 部署与环境变量全表 |
+| [docs/release.md](docs/release.md) | 发布与 OIDC 配置 |
+
+---
 
 ## 许可证
 
-MIT。
+[MIT](LICENSE)

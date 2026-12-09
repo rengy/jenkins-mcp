@@ -44,7 +44,7 @@ npm 包页面 → **Settings → Trusted Publisher**：
 | 字段 | 值 |
 |:---|:---|
 | Provider | GitHub Actions |
-| Owner | `rengy` |
+| Owner | `jenkins-bot` |
 | Repository | `jenkins-mcp` |
 | Workflow file | `publish.yml` |
 | Environment | 留空 |

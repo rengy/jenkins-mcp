@@ -4,15 +4,15 @@
 |:---|:---|
 | 日期 | 2026-12-09 |
 | 范围 | `jenkins_list_plugins`、`jenkins_get_system_info`（`admin` toolset，仅 `full` 模式） |
-| 环境 | 开发 `https://jenkins.devx.fzyun.io`（2.479.1） |
+| 环境 | 开发 `https://jenkins.example.com`（2.479.1） |
 | 版本 | 0.1.0（未发版） |
-| 工具总数 | 24 |
+| 工具总数 | 24（M5 后为 25） |
 
 ---
 
 ## 1. 真机结果
 
-当前账号（`rengy`）无 `Overall/Administer`，两个工具都走降级路径：
+当前账号（`jenkins-bot`）无 `Overall/Administer`，两个工具都走降级路径：
 
 | 工具 | 耗时 | 结果 |
 |:---|:---:|:---|
@@ -58,7 +58,7 @@
 ## 4. 后续
 
 - 管理员权限到位后回填 `list_plugins` / `get_system_info` 的正例
-- 写操作真机验收限定：`mbdp` 项目下、仅自建 job（仓库测试规约）
+- 写操作真机验收限定：`sandbox` 项目下、仅自建 job（仓库测试规约）
 - `ProxyAgent` 代理、请求级凭证头、密码 + crumb 会话加固
 - 测试环境 2.387.1 全量回归
 - 专用冒烟 job：真实跑一次触发 / 停止

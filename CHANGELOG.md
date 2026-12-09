@@ -37,7 +37,7 @@
 - GitLab webhook：完整 push payload 可触发构建（#2362，GitLabWebHookCause）；字段不全时 500；http 地址 301
 
 ### 真机冒烟
-- 在 `mbdp` 下自建探针 job：触发 → 拿到构建号 → 停止（ABORTED）；排队 → 取消 → 队列消失
+- 在 `sandbox` 下自建探针 job：触发 → 拿到构建号 → 停止（ABORTED）；排队 → 取消 → 队列消失
 
 ### 基础设施
 - 代理：`JENKINS_MCP_HTTPS_PROXY` / `--https-proxy`，支持 `NO_PROXY` 后缀与 `*` 通配；未绕过时用 `ProxyAgent`

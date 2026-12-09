@@ -4,7 +4,7 @@ import { selectTools, toolManifest } from '../../src/tools/registry.js';
 
 const env = {
   JENKINS_MCP_BASE_URL: 'https://jenkins.example.com',
-  JENKINS_MCP_USER: 'rengy',
+  JENKINS_MCP_USER: 'jenkins-bot',
   JENKINS_MCP_API_TOKEN: 'secret',
 };
 

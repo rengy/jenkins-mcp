@@ -2,7 +2,7 @@
 
 | 项 | 内容 |
 |:---|:---|
-| 状态 | v0.1 已实施并**真机验证通过**（开发环境 `mbdp/jenkins-mcp-webhook-smoke2`，构建 #2 SUCCESS） |
+| 状态 | v0.1 已实施并**真机验证通过**（开发环境 `sandbox/jenkins-mcp-webhook-smoke2`，构建 #2 SUCCESS） |
 | 日期 | 2026-12-09 |
 | 背景 | 测试环境账号无 `Job/Build`，API 触发 403；GitLab webhook 以 SYSTEM 身份触发，实测可用 |
 | 关联 | [`design.md`](./design.md)、[`tools.md`](./tools.md)、[`compat.md`](./compat.md) §2.2 |
@@ -13,7 +13,7 @@
 
 | 事实 | 证据 |
 |:---|:---|
-| API 触发受 `Job/Build` 限制 | `POST /job/mbd/job/010.mbd-common-v3/build` → 403 `rengy is missing the Job/Build permission` |
+| API 触发受 `Job/Build` 限制 | `POST /job/team/job/sample-job/build` → 403 `jenkins-bot is missing the Job/Build permission` |
 | Webhook 以 SYSTEM 触发 | 完整 payload → 构建 `#2362`，cause 为 `GitLabWebHookCause` |
 | Webhook 不要求请求者权限 | 同一账号、同一 job，webhook 200 并出构建，API 却 403 |
 | payload 必须完整 | 缺 `repository`/`project` 字段 → 500；完整结构 → 200 |
@@ -98,7 +98,7 @@
 
 ```jsonc
 {
-  "endpoint": "https://jenkins.test.fzyun.io/project/mbd/010.mbd-common-v3",
+  "endpoint": "https://jenkins-test.example.com/project/team/sample-job",
   "httpStatus": 200,
   "buildNumber": 2362,          // waitForBuildMs>0 时
   "matchedBy": "cause:GitLabWebHookCause:Started by GitLab push by mcp-1a2b3c4d",
@@ -112,7 +112,7 @@
 ```jsonc
 {
   "dryRun": true,
-  "endpoint": "https://…/project/mbd/010.mbd-common-v3",
+  "endpoint": "https://…/project/team/sample-job",
   "method": "POST",
   "headers": { "X-Gitlab-Event": "Push Hook", "Content-Type": "application/json", "X-Gitlab-Token": "***" },
   "payload": { /* 完整 GitLab push 结构 */ }
@@ -159,7 +159,7 @@
     "default_branch": "<branch>",
     "git_http_url": "…",
     "git_ssh_url": "…",
-    "namespace": "mbd",
+    "namespace": "team",
     "visibility_level": 0,
     "ci_config_path": null
   },
@@ -235,8 +235,8 @@ webhook 返回 200 时没有 `Location`，必须自己找构建。推荐：
 ### 9.1 离线：`dryRun`
 
 ```jsonc
-// tools/call jenkins_trigger_webhook { job: "mbd/010.mbd-common-v3", branch: "master", dryRun: true }
-{ "dryRun": true, "endpoint": "https://…/project/mbd/010.mbd-common-v3",
+// tools/call jenkins_trigger_webhook { job: "team/sample-job", branch: "master", dryRun: true }
+{ "dryRun": true, "endpoint": "https://…/project/team/sample-job",
   "headers": { "X-Gitlab-Event": "Push Hook", "X-Gitlab-Token": "***" },
   "payload": { ... } }
 ```
@@ -250,12 +250,12 @@ webhook 返回 200 时没有 `Location`，必须自己找构建。推荐：
 - 覆盖 301 → `WEBHOOK_REDIRECT`、403 → `WEBHOOK_AUTH_FAILED`、500 → `WEBHOOK_BAD_PAYLOAD`；
 - 关联逻辑：mock `builds[...]` 返回带 `GitLabWebHookCause` 的构建。
 
-### 9.3 真机：需要"带 GitLab trigger 的 mbdp job"
+### 9.3 真机：需要"带 GitLab trigger 的 sandbox job"
 
 | 前提 | 说明 |
 |:---|:---|
-| 任务必须是 GitLab 触发 | 自建 `mbdp/...` job 需在 Jenkinsfile 或 job 配置里加 GitLab trigger（需要配置写权限） |
-| 或复用已有 job | 如 `mbd/010.mbd-common-v3`，但它不在 `mbdp` 下，按仓库测试规约需你明确授权 |
+| 任务必须是 GitLab 触发 | 自建 `sandbox/...` job 需在 Jenkinsfile 或 job 配置里加 GitLab trigger（需要配置写权限） |
+| 或复用已有 job | 如 `team/sample-job`，但它不在 `sandbox` 下，按仓库测试规约需你明确授权 |
 | 会真实排队构建 | 每个 push payload 产生一次构建（本次实测 4 次推送产生 4 个串行构建） |
 
 建议的真机步骤：
@@ -302,5 +302,5 @@ webhook 返回 200 时没有 `Location`，必须自己找构建。推荐：
 | W1 | 新工具 vs 扩展现有工具 | A. 新增 `jenkins_trigger_webhook`<br>B. `trigger_build` 加 `mode` | A |
 | W2 | 默认是否开启 | A. 默认关，按环境显式开<br>B. 默认开 | A |
 | W3 | 是否有 webhook secret token | A. 有，提供变量名<br>B. 没有 | 有则带上 |
-| W4 | 真机验证目标 | A. 自建 `mbdp` job（需加 GitLab trigger）<br>B. 复用 `mbd/010.mbd-common-v3`（越出 mbdp 规约，需授权） | A |
+| W4 | 真机验证目标 | A. 自建 `sandbox` job（需加 GitLab trigger）<br>B. 复用 `team/sample-job`（越出 sandbox 规约，需授权） | A |
 | W5 | 是否需要 `waitForBuildMs` 关联 | A. 需要，默认 30s<br>B. 不需要，只回 200 | A |

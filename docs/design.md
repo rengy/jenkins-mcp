@@ -3,11 +3,11 @@
 | 项 | 内容 |
 |:---|:---|
 | 文档版本 | v0.2（设计评审稿，未开始编码） |
-| 状态 | 0.1.0（未发版）：24 个工具全部实现，74 测试通过；真实触发/停止待冒烟任务，2.387.1 待回归 |
+| 状态 | 0.1.0 已发布；main 为 0.1.1 未发布：25 个工具，96 测试通过；2.387.1 写侧待权限 |
 | 日期 | 2026-12-09 |
-| 目标仓库 | `git.fzyun.io/media/bdc/mbd/ai-agent/jenkins-mcp` |
+| 目标仓库 | `git.example.com/team/jenkins-mcp` |
 | 架构参考 | `workspace/mcp-servers/exchange-owa-mcp`（分层、双传输、配置、错误模型） |
-| 目标环境 | 开发 `https://jenkins.devx.fzyun.io`（2.479.1）；测试 `https://jenkins.test.fzyun.io`（2.387.1） |
+| 目标环境 | 开发 `https://jenkins.example.com`（2.479.1）；测试 `https://jenkins-test.example.com`（2.387.1） |
 | 本轮范围 | 只做设计：接口差异分析、工具契约、多环境模型、兼容策略、里程碑；**不写业务代码** |
 | 本轮确认 | 包名 `@fzdz/jenkins-mcp`；开发环境实测完成 V1–V7/V10（见 `compat.md` §9） |
 
@@ -15,8 +15,8 @@
 
 ## 1. 背景与问题
 
-团队把 CI/CD 放在两套相互隔离的 Jenkins 上：开发环境 `jenkins.devx.fzyun.io`（2.479.1）与
-测试环境 `jenkins.test.fzyun.io`（2.387.1）。日常"看构建、追日志、重跑、传参"全部依赖网页点击，
+团队把 CI/CD 放在两套相互隔离的 Jenkins 上：开发环境 `jenkins.example.com`（2.479.1）与
+测试环境 `jenkins-test.example.com`（2.387.1）。日常"看构建、追日志、重跑、传参"全部依赖网页点击，
 Agent（Claude Code / DSH / 自研）没有稳定入口。已有若干开源 `jenkins-mcp`，但都不解决我们的真实约束：
 
 | 现状痛点 | 具体表现 | 影响 |
@@ -152,7 +152,7 @@ Agent（Claude Code / DSH / 自研）没有稳定入口。已有若干开源 `je
   `testReport`、`pluginManager`。探测失败的调用返回 `supported:false` + 原因 + 建议，不抛异常。
 - 详细差异与证据见 [`compat.md`](./compat.md)。
 
-### D6 工具模型：24 个工具，三档模式 × 六个 toolset
+### D6 工具模型：25 个工具，三档模式 × 七个 toolset
 
 | 模式 | 可见工具数 | 含义 |
 |:---|:---:|:---|
@@ -190,7 +190,7 @@ Jenkins 内部把 job 也叫 project，容易和业务语义混淆。本设计�
 - 三种模式：`tail`（默认，末尾窗口）/ `range`（指定 `start` + `maxBytes`）/ `search`（关键词或正则，
   返回命中行 ± 上下文 + 位置）。
 - **游标语义（已实测校正，见 `api-mapping.md` C2）**：`X-Text-Size` 是**原始日志的写入偏移**，
-  既不是可见文本长度，也不是字节数。实测 adp-git #15：`X-Text-Size = 28157`，而渲染后的可见文本只有
+  既不是可见文本长度，也不是字节数。实测 sample-pipeline #15：`X-Text-Size = 28157`，而渲染后的可见文本只有
   16310 字符 —— 差额是 Timestamper 之类插件写入的 console notes（`\x1b[8mha:...\x1b[0m`），
   `progressiveText` 会原样返回，`consoleText` 会剥掉。
 - **取游标**：`GET /job/x/{n}/logText/progressiveText?start=0`，读到响应头 `X-Text-Size` 后**立即取消响应体**，
@@ -272,7 +272,7 @@ resolve(env, job) → 取参数定义 → 判定参数化
 
 - `structuredContent` 严格按 zod schema；`content` 附一段中文摘要（前 3 行内给出结论，如"共 12 个任务，3 个失败"）。
 - 时间统一 ISO-8601 带时区（`Asia/Shanghai`），同时给 `durationMs` / `ageMs`，避免模型算时间。
-- **URL 归一化**：Jenkins 返回的 `url` 是控制器配置的根地址（实测开发环境给的是 `http://jenkins.devx.fzyun.io/...`，
+- **URL 归一化**：Jenkins 返回的 `url` 是控制器配置的根地址（实测开发环境给的是 `http://jenkins.example.com/...`，
   而我们的 `baseUrl` 是 `https://...`）。统一把返回 URL 的 scheme + host 替换成配置的 `baseUrl`，
   否则模型会给出打不开的 http 链接。
 - 列表统一 `{ items, total, hasMore, nextOffset }`；Jenkins 无游标，用 `offset/limit` 在服务端切片。
@@ -304,7 +304,7 @@ resolve(env, job) → 取参数定义 → 判定参数化
 ### D15 账号权限边界：不补 ExtendedRead，特权工具收进 `admin`
 
 - **结论（2026-12-09 确认）**：不为 MCP 账号补 `Job/ExtendedRead`，也不申请 `Overall/Administer`，保持最小权限。
-- **实测边界**：开发环境账号 `rengy` 调 `pluginManager/api/json` → 403、`config.xml` → 403、
+- **实测边界**：开发环境账号 `jenkins-bot` 调 `pluginManager/api/json` → 403、`config.xml` → 403、
   `injectedEnvVars` → 404。
 - **落点**：
   1. `jenkins_get_job_config` 从 `jobs` 移到 `admin`，只在 `full` 注册，**默认不注册**；
@@ -333,7 +333,7 @@ resolve(env, job) → 取参数定义 → 判定参数化
 ├──────────────────────────────────────────────────────────────────────┤
 │ server.ts     createMcpServer(ctx)：instructions + 按 mode/toolset 注册│
 ├──────────────────────────────────────────────────────────────────────┤
-│ tools/        24 个工具：zod 入参 → 环境解析 → service → 结构化返回   │
+│ tools/        25 个工具：zod 入参 → 环境解析 → service → 结构化返回   │
 ├──────────────────────────────────────────────────────────────────────┤
 │ services/     EnvironmentResolver · JobService · BuildService        │
 │               LogService · QueueService · NodeService · PolicyService │
@@ -507,8 +507,8 @@ SIGINT/SIGTERM → 停止接受新请求 → 等待在途调用（≤ 10s）→ 
     "default": {
       "label": "开发环境",
       "aliases": ["dev", "development", "开发"],
-      "baseUrl": "https://jenkins.devx.fzyun.io",
-      "auth": { "type": "apiToken", "username": "rengy", "tokenEnv": "JENKINS_MCP_API_TOKEN" },
+      "baseUrl": "https://jenkins.example.com",
+      "auth": { "type": "apiToken", "username": "jenkins-bot", "tokenEnv": "JENKINS_MCP_API_TOKEN" },
       "tls": { "verify": true, "caFile": null },
       "policy": {
         "allowTrigger": true,
@@ -523,8 +523,8 @@ SIGINT/SIGTERM → 停止接受新请求 → 等待在途调用（≤ 10s）→ 
     "test": {
       "label": "测试环境",
       "aliases": ["testing", "测试"],
-      "baseUrl": "https://jenkins.test.fzyun.io",
-      "auth": { "type": "apiToken", "username": "rengy", "tokenEnv": "JENKINS_MCP_TEST_API_TOKEN" },
+      "baseUrl": "https://jenkins-test.example.com",
+      "auth": { "type": "apiToken", "username": "jenkins-bot", "tokenEnv": "JENKINS_MCP_TEST_API_TOKEN" },
       "policy": { "allowTrigger": true, "allowStop": true, "requireConfirm": true }
     }
   },
@@ -810,7 +810,7 @@ SIGINT/SIGTERM → 停止接受新请求 → 等待在途调用（≤ 10s）→ 
 - 建议给 MCP 专用账号，权限矩阵：`Overall/Read` + 目标视图 `Job/Read` + `Job/Build` + `Job/Cancel`；
   不给 `Overall/Administer`（`admin` toolset 仅在确有需要时开）。
 - Jenkins 侧建议为每个环境单独发 API Token，便于独立吊销。
-- **实测现状（2026-12-09 开发环境）**：当前账号（`rengy`）无 `Overall/Administer`（`pluginManager` 403）、
+- **实测现状（2026-12-09 开发环境）**：当前账号（`jenkins-bot`）无 `Overall/Administer`（`pluginManager` 403）、
   无 `Job/ExtendedRead`（`config.xml` 403），因此 `jenkins_get_job_config`、`jenkins_list_plugins`、
   `jenkins_get_system_info` 在该账号下必然失败，`jenkins_get_job_env` 只能取到参数定义。
   **已决定（D15）不补这些权限**：相关工具收进 `admin` 且默认不注册，403 时如实降级，
@@ -859,7 +859,7 @@ SIGINT/SIGTERM → 停止接受新请求 → 等待在途调用（≤ 10s）→ 
 | 单元 | 路径归一化、tree 拼装、参数校验、确认令牌、日志分块、错误映射、脱敏 | vitest |
 | 契约 | 对 2.387.1 / 2.479.1 / 2.593 的真实响应夹具断言字段与降级分支 | `undici` `MockAgent` + `test/fixtures/jenkins/<ver>/*.json` |
 | 传输 | stdio 握手与 tool list；HTTP Bearer/Host/CORS/healthz | `InMemoryTransport` + `supertest` |
-| 冒烟（手动） | 两套真实环境：probe → list → get → trigger(smoke job) → log → stop | `docs/deploy.md` 记录步骤与截图；**写操作只在 `mbdp` 项目下、只碰自建 job** |
+| 冒烟（手动） | 两套真实环境：probe → list → get → trigger(smoke job) → log → stop | `docs/deploy.md` 记录步骤与截图；**写操作只在 `sandbox` 项目下、只碰自建 job** |
 
 ### 14.2 关键用例
 

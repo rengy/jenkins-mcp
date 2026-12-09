@@ -120,9 +120,9 @@
 | npm 包名 | `@fzdz/jenkins-mcp` | **已定**（你确认） |
 | npm scope | `@fzdz` | **已定**：在公共 npm 新建 `fzdz` 组织后发布（2026-12-09 确认） |
 | 可执行名 | `jenkins-mcp` | 已定（`bin` 字段） |
-| 代码仓库 | `git.fzyun.io/media/bdc/mbd/ai-agent/jenkins-mcp` | 已有 remote |
+| 代码仓库 | `git.example.com/team/jenkins-mcp` | 已有 remote |
 | MCP Registry 名 | `io.github.fzdz/jenkins-mcp` | 待定：Registry 的 namespace 通常绑定 GitHub/GitLab 组织，需按实际托管平台调整 |
-| Docker 镜像 | `registry.fzyun.io/fzdz/jenkins-mcp`（示例） | 待定 |
+| Docker 镜像 | `registry.example.com/fzdz/jenkins-mcp`（示例） | 待定 |
 | 许可证 | MIT | 建议值与参考项目一致，待你确认 |
 
 ### 7.1 关于 `@fzdz` 的实测情况（2026-12-09）
@@ -146,7 +146,7 @@
 | 项 | exchange-owa-mcp | jenkins-mcp（本项目） |
 |:---|:---|:---|
 | 包名 | `exchange-owa-mcp`（无 scope，公共 npm 可用） | `@fzdz/jenkins-mcp`（带 scope） |
-| `mcpName` | `io.github.rengy/exchange-owa-mcp` | `io.github.fzdz/jenkins-mcp`（待定） |
+| `mcpName` | `io.github.jenkins-bot/exchange-owa-mcp` | `io.github.fzdz/jenkins-mcp`（待定） |
 | 发布目标 | 公共 npm | 公共 npm（已定），scope `@fzdz` |
 
 ---

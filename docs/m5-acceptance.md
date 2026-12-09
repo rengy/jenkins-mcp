@@ -39,10 +39,10 @@ webhook 相关：
 
 ## 3. 真机
 
-### 3.1 dryRun（测试环境 `mbd/010.mbd-common-v3`）
+### 3.1 dryRun（测试环境 `team/sample-job`）
 
 ```text
-dryRun：将 POST https://jenkins.test.fzyun.io/project/mbd/010.mbd-common-v3
+dryRun：将 POST https://jenkins-test.example.com/project/team/sample-job
 headers：content-type, X-Gitlab-Event
 commitSha：f89cee…
 payloadHash：sha256:…
@@ -55,12 +55,12 @@ payloadHash：sha256:…
 
 完整 payload → 200 → 构建 #2362 `GitLabWebHookCause`、SUCCESS；字段不全 → 500。说明底层链路成立。
 
-### 3.3 工具级真实 POST（开发环境 `mbdp/jenkins-mcp-webhook-smoke2`）
+### 3.3 工具级真实 POST（开发环境 `sandbox/jenkins-mcp-webhook-smoke2`）
 
-在开发环境 mbdp 下自建了带 GitLab trigger 的 pipeline（echo），用工具真实调用：
+在开发环境 sandbox 下自建了带 GitLab trigger 的 pipeline（echo），用工具真实调用：
 
 ```text
-jenkins_trigger_webhook { job: "mbdp/jenkins-mcp-webhook-smoke2", branch: "master", waitForBuildMs: 60000 }
+jenkins_trigger_webhook { job: "sandbox/jenkins-mcp-webhook-smoke2", branch: "master", waitForBuildMs: 60000 }
 → HTTP 200，6364ms 关联到构建 #2
 → cause: Started by GitLab push by mcp-628d70c9
 → 构建 #2 SUCCESS（5.5s）
@@ -98,13 +98,13 @@ jenkins_trigger_webhook { job: "mbdp/jenkins-mcp-webhook-smoke2", branch: "maste
 
 | 事实 | 影响 / 处理 |
 |:---|:---|
-| 测试环境没有 `mbdp`（只有 `mbd` 等 53 个顶层目录） | 测试环境无法按规约建 job；改在**开发环境**验证 |
-| 开发环境有 `mbdp`，且 `rengy` 有 Job/Create | 自建 `jenkins-mcp-webhook-smoke2` 成功 |
+| 测试环境没有 `sandbox`（只有 其他顶层目录） | 测试环境无法按规约建 job；改在**开发环境**验证 |
+| 开发环境有 `sandbox`，且 `jenkins-bot` 有 Job/Create | 自建 `jenkins-mcp-webhook-smoke2` 成功 |
 | 第一次 XML 用顶层 `<triggers>` | trigger 被忽略（WorkflowJob 不认） |
 | 第二次改用 `PipelineTriggersJobProperty` | trigger 生效，webhook 可触发 |
 | `config.xml` 对自建 job 可读（200） | 可自查 trigger 是否写入 |
 
-结论：开发环境已验证通过；测试环境因无 `mbdp` 且无 `Job/Build`，只做了 dryRun。
+结论：开发环境已验证通过；测试环境因无 `sandbox` 且无 `Job/Build`，只做了 dryRun。
 
 ---
 
@@ -123,6 +123,6 @@ jenkins_trigger_webhook { job: "mbdp/jenkins-mcp-webhook-smoke2", branch: "maste
 
 | 资源 | 状态 |
 |:---|:---|
-| `mbd/010.mbd-common-v3` #2362–#2365 | 4 个构建，全部 SUCCESS（webhook 实验产生） |
-| `mbdp/jenkins-mcp-webhook-smoke`（开发） | 已创建，无有效 trigger，可删除（需 `Job/Delete`） |
-| `mbdp/jenkins-mcp-smoke` / `-smoke-queue`（开发） | M3 遗留探针 job，保留 |
+| `team/sample-job` #2362–#2365 | 4 个构建，全部 SUCCESS（webhook 实验产生） |
+| `sandbox/jenkins-mcp-webhook-smoke`（开发） | 已创建，无有效 trigger，可删除（需 `Job/Delete`） |
+| `sandbox/jenkins-mcp-smoke` / `-smoke-queue`（开发） | M3 遗留探针 job，保留 |

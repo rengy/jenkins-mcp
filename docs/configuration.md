@@ -99,8 +99,8 @@ discoverEnvironments(env):
 ### 3.1 只有一个环境
 
 ```bash
-export JENKINS_MCP_BASE_URL="https://jenkins.devx.fzyun.io"
-export JENKINS_MCP_USER="rengy"
+export JENKINS_MCP_BASE_URL="https://jenkins.example.com"
+export JENKINS_MCP_USER="jenkins-bot"
 export JENKINS_MCP_API_TOKEN="<token>"
 jenkins-mcp
 ```
@@ -109,18 +109,18 @@ jenkins-mcp
 
 ```bash
 # default（不写环境名时用它）
-export JENKINS_MCP_BASE_URL="https://jenkins.devx.fzyun.io"
-export JENKINS_MCP_USER="rengy"
+export JENKINS_MCP_BASE_URL="https://jenkins.example.com"
+export JENKINS_MCP_USER="jenkins-bot"
 export JENKINS_MCP_API_TOKEN="<dev token>"
 
 # test
-export JENKINS_MCP_TEST_BASE_URL="https://jenkins.test.fzyun.io"
-export JENKINS_MCP_TEST_USER="rengy"
+export JENKINS_MCP_TEST_BASE_URL="https://jenkins-test.example.com"
+export JENKINS_MCP_TEST_USER="jenkins-bot"
 export JENKINS_MCP_TEST_API_TOKEN="<test token>"
 
 # stage（示例：第三套）
-export JENKINS_MCP_STAGE_BASE_URL="https://jenkins.stage.fzyun.io"
-export JENKINS_MCP_STAGE_USER="rengy"
+export JENKINS_MCP_STAGE_BASE_URL="https://jenkins-stage.example.com"
+export JENKINS_MCP_STAGE_USER="jenkins-bot"
 export JENKINS_MCP_STAGE_API_TOKEN="<stage token>"
 
 export JENKINS_MCP_DEFAULT_ENV="default"
@@ -209,15 +209,15 @@ export JENKINS_MCP_ENVIRONMENTS="default,test"   # stage 的变量仍在，但�
     "default": {
       "label": "开发环境",
       "aliases": ["dev", "开发"],
-      "baseUrl": "https://jenkins.devx.fzyun.io",
-      "auth": { "type": "apiToken", "username": "rengy", "tokenEnv": "JENKINS_MCP_API_TOKEN" },
+      "baseUrl": "https://jenkins.example.com",
+      "auth": { "type": "apiToken", "username": "jenkins-bot", "tokenEnv": "JENKINS_MCP_API_TOKEN" },
       "policy": { "allowTrigger": true, "requireConfirm": false }
     },
     "test": {
       "label": "测试环境",
       "aliases": ["testing", "测试"],
-      "baseUrl": "https://jenkins.test.fzyun.io",
-      "auth": { "type": "apiToken", "username": "rengy", "tokenEnv": "JENKINS_MCP_TEST_API_TOKEN" },
+      "baseUrl": "https://jenkins-test.example.com",
+      "auth": { "type": "apiToken", "username": "jenkins-bot", "tokenEnv": "JENKINS_MCP_TEST_API_TOKEN" },
       "policy": { "allowTrigger": true, "requireConfirm": true }
     }
   }
@@ -295,11 +295,11 @@ clients: Map<envName, JenkinsClient>
       "command": "npx",
       "args": ["-y", "@fzdz/jenkins-mcp@latest"],
       "env": {
-        "JENKINS_MCP_BASE_URL": "https://jenkins.devx.fzyun.io",
-        "JENKINS_MCP_USER": "rengy",
+        "JENKINS_MCP_BASE_URL": "https://jenkins.example.com",
+        "JENKINS_MCP_USER": "jenkins-bot",
         "JENKINS_MCP_API_TOKEN": "***",
-        "JENKINS_MCP_TEST_BASE_URL": "https://jenkins.test.fzyun.io",
-        "JENKINS_MCP_TEST_USER": "rengy",
+        "JENKINS_MCP_TEST_BASE_URL": "https://jenkins-test.example.com",
+        "JENKINS_MCP_TEST_USER": "jenkins-bot",
         "JENKINS_MCP_TEST_API_TOKEN": "***",
         "JENKINS_MCP_TEST_REQUIRE_CONFIRM": "true"
       }
@@ -311,10 +311,10 @@ clients: Map<envName, JenkinsClient>
 ### 8.2 HTTP 常驻
 
 ```bash
-JENKINS_MCP_BASE_URL=https://jenkins.devx.fzyun.io \
-JENKINS_MCP_USER=rengy JENKINS_MCP_API_TOKEN=*** \
-JENKINS_MCP_TEST_BASE_URL=https://jenkins.test.fzyun.io \
-JENKINS_MCP_TEST_USER=rengy JENKINS_MCP_TEST_API_TOKEN=*** \
+JENKINS_MCP_BASE_URL=https://jenkins.example.com \
+JENKINS_MCP_USER=jenkins-bot JENKINS_MCP_API_TOKEN=*** \
+JENKINS_MCP_TEST_BASE_URL=https://jenkins-test.example.com \
+JENKINS_MCP_TEST_USER=jenkins-bot JENKINS_MCP_TEST_API_TOKEN=*** \
 JENKINS_MCP_HTTP_TOKEN=*** \
 jenkins-mcp --transport http --host 0.0.0.0 --port 8971
 ```
@@ -332,9 +332,9 @@ jenkins-mcp --probe-env test  # 只连 test 一次，输出身份/版本/能力
 ```jsonc
 {
   "environments": [
-    { "name": "default", "baseUrl": "https://jenkins.devx.fzyun.io", "user": "rengy",
+    { "name": "default", "baseUrl": "https://jenkins.example.com", "user": "jenkins-bot",
       "token": "***", "source": "env", "policy": { "requireConfirm": false } },
-    { "name": "test", "baseUrl": "https://jenkins.test.fzyun.io", "user": "rengy",
+    { "name": "test", "baseUrl": "https://jenkins-test.example.com", "user": "jenkins-bot",
       "token": "***", "source": "env", "policy": { "requireConfirm": true } }
   ],
   "defaultEnvironment": "default",

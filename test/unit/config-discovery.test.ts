@@ -3,7 +3,7 @@ import { loadConfig } from '../../src/config/load.js';
 
 const base = {
   JENKINS_MCP_BASE_URL: 'https://jenkins.devx.example.com',
-  JENKINS_MCP_USER: 'rengy',
+  JENKINS_MCP_USER: 'jenkins-bot',
   JENKINS_MCP_API_TOKEN: 'token-default',
 };
 
@@ -14,7 +14,7 @@ describe('环境发现', () => {
     expect(config.environments).toHaveLength(1);
     expect(config.environments[0]?.name).toBe('default');
     expect(config.defaultEnvironment).toBe('default');
-    expect(config.environments[0]?.auth.username).toBe('rengy');
+    expect(config.environments[0]?.auth.username).toBe('jenkins-bot');
   });
 
   it('从 {ENV}_BASE_URL 推导自定义环境', () => {
