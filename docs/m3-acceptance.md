@@ -22,11 +22,22 @@
 | 停止已结束构建 | `adp-git #15`（SUCCESS） | ✅ `BUILD_NOT_RUNNING`，未发 stop |
 | 取消不存在的排队 | `queueId=999999999` | ✅ 404 → `NOT_FOUND` |
 
-**未执行**（需要你确认冒烟任务后再做）：
+### 1.1 真实冒烟（`mbdp` 下自建 job）
 
-- 真实触发一次构建（会在 Jenkins 上产生新构建）；
-- 真实停止一个运行中的构建；
-- 真实取消一个排队条目。
+按仓库规约，在 `mbdp` 下自建两个探针 job 后跑真实写操作：
+
+| 用例 | 结果 |
+|:---|:---|
+| `mbdp/jenkins-mcp-smoke`（pipeline，sleep 40s） | 用 `/createItem` 创建（200） |
+| 触发 `waitForStartMs=20000` | ✅ 9154ms 拿到 `queueId=451047`、`buildNumber=1` |
+| 停止 #1 | ✅ 68ms 下发成功；最终 `result=ABORTED`、`durationMs=1705`，日志尾 `Finished: ABORTED` |
+| `mbdp/jenkins-mcp-smoke-queue`（`agent { label 'no-such-label' }`，永远排队） | 触发得到 `queueId=451049` |
+| `jenkins_list_queue` | ✅ 条目在队列中 |
+| `jenkins_cancel_queue_item` | ✅ 取消成功；再次查询队列中已消失 |
+
+**权限边界**：删除探针 job 需要 `Job/Delete`，当前账号 403，因此
+`mbdp/jenkins-mcp-smoke` 与 `mbdp/jenkins-mcp-smoke-queue` 仍保留，可由管理员删除。
+两个 job 均无定时触发，不会自行运行。
 
 ---
 

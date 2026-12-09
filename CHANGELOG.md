@@ -27,6 +27,9 @@
 - `stop_build`：先查 building 再 stop；`strictOwnBuilds`
 - `cancel_queue_item`
 
+### 真机冒烟
+- 在 `mbdp` 下自建探针 job：触发 → 拿到构建号 → 停止（ABORTED）；排队 → 取消 → 队列消失
+
 ### 基础设施
 - 日志：`X-Text-Size` 游标、console notes 剥离、tail 自适应窗口、search 走 `consoleText`
 - DTO：color 解析、URL 归一化、ISO 时间
