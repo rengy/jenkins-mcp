@@ -170,6 +170,20 @@ jenkins-mcp
 | `jenkins_stop_build` | 停止运行中的构建 |
 | `jenkins_trigger_webhook` | 模拟 GitLab push 触发（默认关闭） |
 
+#### `jenkins_trigger_webhook` 参数要点
+
+| 参数 | 必填 | 说明 |
+|:---|:---|:---|
+| `job` | 是 | Jenkins 任务 fullName，仅用于拼接 webhook 端点 |
+| `repositoryUrl` | 是 | 当前被推送仓库的 Git clone 地址（HTTP(S)/SSH），原样写入 `repository.url` 并用于解析仓库路径 |
+| `gitlabBaseUrl` | `repositoryUrl` 为 SSH 时必填 | GitLab Web 根地址，用于生成 HTTP/Web 地址；仅本次调用生效 |
+| `projectId` | 是 | GitLab 项目 ID |
+| `pathWithNamespace` | 否 | GitLab 项目路径；省略时由 `repositoryUrl` 解析，传入时必须一致 |
+| `branch` / `ref` | 否 | 当前被推送仓库的分支；同时传入时必须一致 |
+| `extraPayload` | 否 | 深合并其他 payload 字段；核心仓库字段不允许改写成不同值 |
+
+`dryRun: true` 返回完整 payload 及 `repository.url`、`path_with_namespace`、`web_url` 摘要。完整契约见 [docs/tools.md](docs/tools.md)。
+
 ### artifacts / queue / nodes（6）
 
 | 工具 | 说明 |
@@ -216,7 +230,7 @@ npm run build     # 产出 dist/
 npm run dev -- --help
 ```
 
-- 测试：`vitest`，96 个用例，覆盖客户端、配置发现、服务与工具契约；
+- 测试：`vitest`，119 个用例，覆盖客户端、配置发现、服务与工具契约；
 - CI：`.github/workflows/ci.yml`（Node 22/24）、`security.yml`（CodeQL / 依赖审查 / audit）；
 - 发布：tag `v*` 触发 `.github/workflows/publish.yml`，OIDC 可信发布 + provenance，见 [docs/release.md](docs/release.md)。
 

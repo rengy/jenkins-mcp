@@ -4,14 +4,17 @@ import type { EnvironmentConfig } from '../config/schema.js';
 import type { JenkinsResponse } from '../jenkins/client.js';
 import { JenkinsError } from '../jenkins/errors.js';
 import { jobPath } from '../jenkins/paths.js';
+import { normalizePathWithNamespace, parseRepositoryUrl } from './webhook-repository.js';
 
 export interface WebhookOptions {
   job: string;
+  repositoryUrl: string;
+  gitlabBaseUrl?: string;
+  projectId: number;
   ref?: string;
   branch?: string;
   commitSha?: string;
   userName?: string;
-  projectId?: number;
   pathWithNamespace?: string;
   extraPayload?: Record<string, unknown>;
   dryRun: boolean;
@@ -55,6 +58,87 @@ function deepMerge(target: Record<string, unknown>, patch: Record<string, unknow
   return result;
 }
 
+function badParam(message: string, hint?: string): JenkinsError {
+  return new JenkinsError('WEBHOOK_BAD_PARAM', message, hint ? { hint } : {});
+}
+
+interface ResolvedRef {
+  ref: string;
+  defaultBranch: string;
+}
+
+function resolveRef(branchInput?: string, refInput?: string): ResolvedRef {
+  const branch = branchInput?.trim();
+  const ref = refInput?.trim();
+  if (branchInput !== undefined && !branch) {
+    throw badParam('branch 不能为空');
+  }
+  if (refInput !== undefined && !ref) {
+    throw badParam('ref 不能为空');
+  }
+  if (branch && ref) {
+    if (ref !== `refs/heads/${branch}`) {
+      throw badParam('branch 与 ref 不一致', `branch=${branch} 时 ref 应为 refs/heads/${branch}`);
+    }
+    return { ref, defaultBranch: branch };
+  }
+  if (ref) {
+    if (ref.startsWith('refs/heads/')) {
+      const branchName = ref.slice('refs/heads/'.length);
+      if (!branchName) {
+        throw badParam('ref 不合法', 'refs/heads/ 后需要分支名');
+      }
+      return { ref, defaultBranch: branchName };
+    }
+    return { ref, defaultBranch: 'master' };
+  }
+  const resolvedBranch = branch ?? 'master';
+  return { ref: `refs/heads/${resolvedBranch}`, defaultBranch: resolvedBranch };
+}
+
+function readPath(root: Record<string, unknown>, path: string): unknown {
+  let current: unknown = root;
+  for (const key of path.split('.')) {
+    if (current === null || typeof current !== 'object' || Array.isArray(current)) {
+      return undefined;
+    }
+    current = (current as Record<string, unknown>)[key];
+  }
+  return current;
+}
+
+function displayValue(value: unknown): string {
+  let text: string;
+  if (typeof value === 'string') {
+    text = value;
+  } else {
+    try {
+      text = JSON.stringify(value) ?? String(value);
+    } catch {
+      text = String(value);
+    }
+  }
+  return text.length > 120 ? `${text.slice(0, 120)}…` : text;
+}
+
+function assertProtectedFields(payload: Record<string, unknown>, expected: Record<string, string | number>): void {
+  for (const [path, value] of Object.entries(expected)) {
+    const actual = readPath(payload, path);
+    if (actual !== value) {
+      throw badParam(
+        `核心仓库字段 ${path} 的最终值与参数不一致`,
+        `期望：${displayValue(value)}；实际：${displayValue(actual)}；extraPayload 不允许改写核心仓库字段`,
+      );
+    }
+  }
+  for (const path of ['project.git_ssh_url', 'repository.git_ssh_url']) {
+    const value = readPath(payload, path);
+    if (value !== undefined && (typeof value !== 'string' || !value.trim())) {
+      throw badParam(`${path} 必须为非空字符串`);
+    }
+  }
+}
+
 export function buildWebhookPayload(
   options: WebhookOptions,
   environment: EnvironmentConfig,
@@ -63,18 +147,25 @@ export function buildWebhookPayload(
   userName: string;
   endpoint: string;
 } {
-  const branch = options.branch ?? 'master';
-  const ref = options.ref ?? `refs/heads/${branch}`;
+  const repository = parseRepositoryUrl(options.repositoryUrl, options.gitlabBaseUrl);
+
+  if (options.pathWithNamespace !== undefined) {
+    const explicitPath = normalizePathWithNamespace(options.pathWithNamespace);
+    if (explicitPath !== repository.pathWithNamespace) {
+      throw badParam(
+        'pathWithNamespace 与 repositoryUrl 解析出的项目路径不一致',
+        `repositoryUrl 解析为 ${repository.pathWithNamespace}；pathWithNamespace 为 ${explicitPath}`,
+      );
+    }
+  }
+
+  if (!Number.isInteger(options.projectId) || options.projectId <= 0) {
+    throw badParam('projectId 必须为正整数', 'projectId 是 GitLab 项目 ID，不是 Jenkins job 编号');
+  }
+  const projectId = options.projectId;
+  const resolvedRef = resolveRef(options.branch, options.ref);
   const sha = options.commitSha ?? randomSha();
   const userName = options.userName ?? `mcp-${randomBytes(4).toString('hex')}`;
-  const path = (options.pathWithNamespace ?? options.job).replace(/^\/+|\/+$/g, '');
-  const segments = path.split('/');
-  const name = segments[segments.length - 1] ?? path;
-  const namespace = segments.slice(0, -1).join('/');
-  const gitlabBase = environment.gitlab?.baseUrl?.replace(/\/+$/, '');
-  const webUrl = gitlabBase ? `${gitlabBase}/${path}` : path;
-  const gitHttp = gitlabBase ? `${gitlabBase}/${path}.git` : '';
-  const gitSsh = '';
   const timestamp = new Date().toISOString();
 
   const payload: Record<string, unknown> = {
@@ -82,36 +173,36 @@ export function buildWebhookPayload(
     event_name: 'push',
     before: '0'.repeat(40),
     after: sha,
-    ref,
+    ref: resolvedRef.ref,
     checkout_sha: sha,
     message: null,
     user_id: 1,
     user_name: userName,
     user_username: userName,
     user_email: 'mcp@jenkins-mcp.invalid',
-    project_id: options.projectId ?? 1,
+    project_id: projectId,
     project: {
-      id: options.projectId ?? 1,
-      name,
+      id: projectId,
+      name: repository.name,
       description: '',
-      web_url: webUrl,
-      git_ssh_url: gitSsh,
-      git_http_url: gitHttp,
-      namespace,
+      web_url: repository.webUrl,
+      ...(repository.sshUrl ? { git_ssh_url: repository.sshUrl } : {}),
+      git_http_url: repository.httpUrl,
+      namespace: repository.namespace,
       visibility_level: 0,
-      path_with_namespace: path,
-      default_branch: branch,
+      path_with_namespace: repository.pathWithNamespace,
+      default_branch: resolvedRef.defaultBranch,
       ci_config_path: null,
-      homepage: webUrl,
-      url: gitSsh || gitHttp,
+      homepage: repository.webUrl,
+      url: repository.url,
     },
     repository: {
-      name,
-      url: gitSsh || gitHttp,
+      name: repository.name,
+      url: repository.url,
       description: '',
-      homepage: webUrl,
-      git_http_url: gitHttp,
-      git_ssh_url: gitSsh,
+      homepage: repository.webUrl,
+      ...(repository.sshUrl ? { git_ssh_url: repository.sshUrl } : {}),
+      git_http_url: repository.httpUrl,
       visibility_level: 0,
     },
     commits: [
@@ -120,7 +211,7 @@ export function buildWebhookPayload(
         message: 'triggered by jenkins-mcp',
         title: 'triggered by jenkins-mcp',
         timestamp,
-        url: gitlabBase ? `${webUrl}/-/commit/${sha}` : sha,
+        url: `${repository.webUrl}/-/commit/${sha}`,
         author: { name: 'jenkins-mcp', email: 'mcp@jenkins-mcp.invalid' },
         added: [],
         modified: [],
@@ -131,7 +222,31 @@ export function buildWebhookPayload(
   };
 
   const merged = options.extraPayload ? deepMerge(payload, options.extraPayload) : payload;
-  const endpoint = `${environment.baseUrl}/project/${path
+  assertProtectedFields(merged, {
+    ref: resolvedRef.ref,
+    project_id: projectId,
+    'project.id': projectId,
+    'project.name': repository.name,
+    'project.namespace': repository.namespace,
+    'project.path_with_namespace': repository.pathWithNamespace,
+    'project.default_branch': resolvedRef.defaultBranch,
+    'project.web_url': repository.webUrl,
+    'project.homepage': repository.webUrl,
+    'project.url': repository.url,
+    'project.git_http_url': repository.httpUrl,
+    'repository.name': repository.name,
+    'repository.url': repository.url,
+    'repository.homepage': repository.webUrl,
+    'repository.git_http_url': repository.httpUrl,
+    ...(repository.sshUrl
+      ? {
+          'project.git_ssh_url': repository.sshUrl,
+          'repository.git_ssh_url': repository.sshUrl,
+        }
+      : {}),
+  });
+
+  const endpoint = `${environment.baseUrl}/project/${options.job
     .split('/')
     .map((segment) => encodeURIComponent(segment))
     .join('/')}`;
@@ -193,7 +308,7 @@ function mapWebhookError(error: unknown, environment: EnvironmentConfig, endpoin
     }
     if (error.httpStatus && error.httpStatus >= 400) {
       throw new JenkinsError('WEBHOOK_BAD_PAYLOAD', `Jenkins 拒绝了 webhook（${error.httpStatus}）`, {
-        hint: 'payload 字段可能不全；用 dryRun 检查，或补 extraPayload',
+        hint: 'payload 字段可能不全；先用 dryRun 检查参数与仓库地址',
         environment: environment.name,
         httpStatus: error.httpStatus,
       });
@@ -268,6 +383,7 @@ export async function triggerWebhook(
       method: 'POST',
       headers: { ...headers, ...(token ? { 'X-Gitlab-Token': '***' } : {}) },
       payload,
+      payloadHash,
       warnings,
     };
   }

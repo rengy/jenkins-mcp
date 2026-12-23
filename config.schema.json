@@ -85,8 +85,18 @@
           "properties": {
             "allowTrigger": { "type": "boolean" },
             "allowStop": { "type": "boolean" },
+            "allowWebhookTrigger": { "type": "boolean" },
             "requireConfirm": { "type": "boolean" },
             "strictOwnBuilds": { "type": "boolean" }
+          }
+        },
+        "gitlab": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "webhookToken": { "type": "string", "minLength": 1 },
+            "webhookTokenEnv": { "type": "string", "minLength": 1 },
+            "baseUrl": { "type": "string", "pattern": "^https?://" }
           }
         },
         "timeoutMs": { "type": "integer", "minimum": 1000 },

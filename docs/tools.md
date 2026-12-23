@@ -15,7 +15,7 @@
 | ✅ 已实现（25） | discovery 2；jobs 6；builds 8（含 `trigger_webhook`）；artifacts 2；queue 2；nodes 2；admin 3（仅 full） |
 | ⏳ 规划中 | 无（v1 工具集已齐） |
 
-> 本文其余部分是完整契约（24 个），已实现工具的行为以代码与验收记录为准。
+> 本文其余部分是完整契约（25 个），已实现工具的行为以代码与验收记录为准。
 
 ## 1. 通用约定
 
@@ -308,7 +308,7 @@
 
 ---
 
-## 4. builds（7）
+## 4. builds（8）
 
 ### 4.1 `jenkins_list_builds`
 
@@ -506,6 +506,73 @@
 ```
 
 **错误**：`BUILD_NOT_RUNNING`、`NOT_BUILD_OWNER`（开启 `strictOwnBuilds` 时）、`POLICY_DENIED`。
+
+### 4.8 `jenkins_trigger_webhook`
+
+- **toolset / 模式**：`builds` / `standard`（默认关闭，需环境 `allowWebhookTrigger`）
+- **注解**：`readOnlyHint:false, destructiveHint:false, idempotentHint:false, openWorldHint:true`
+- **上游**：`GET /job/x/config.xml` 或 `GET /job/x/api/json?tree=property[_class]`（检查 GitLab 触发器）→ `POST /project/{job}`
+
+| 参数 | 类型 | 默认 | 说明 |
+|:---|:---|:---|:---|
+| `environment` | string | 默认 | |
+| `job` | string | — | 必填；Jenkins 任务 fullName，仅用于拼接 webhook 端点 |
+| `repositoryUrl` | string | — | 必填；当前被推送仓库的 Git clone 地址（HTTP(S)/SSH），原样写入 `repository.url` 并解析仓库路径 |
+| `gitlabBaseUrl` | string | — | `repositoryUrl` 为 SSH 时必填；GitLab Web 根地址，仅本次调用生效 |
+| `projectId` | number | — | 必填；GitLab 项目 ID |
+| `pathWithNamespace` | string | 由 `repositoryUrl` 解析 | GitLab 项目路径；传入时必须与解析结果一致 |
+| `branch` | string | `master` | 当前仓库分支；与 `ref` 同时传入时须一致 |
+| `ref` | string | `refs/heads/{branch}` | 完整 Git ref，优先于 `branch` |
+| `commitSha` | string | 随机 40 位 hex | |
+| `userName` | string | `mcp-<8hex>` | payload 的 `user_name`，同时作为构建关联键 |
+| `extraPayload` | object | — | 深合并其他字段；核心仓库字段不允许改写成不同值 |
+| `dryRun` | boolean | `false` | 只返回请求摘要与 payload，不发 POST |
+| `waitForBuildMs` | number | `0` | 轮询并关联构建号（上限 60s） |
+
+HTTP(S) 地址示例（字段值使用占位地址）：
+
+```jsonc
+{
+  "environment": "test",
+  "job": "group/job",
+  "repositoryUrl": "https://git.example.com/group/project.git",
+  "projectId": 123,
+  "branch": "main"
+}
+```
+
+SSH 地址示例：
+
+```jsonc
+{
+  "environment": "test",
+  "job": "group/job",
+  "repositoryUrl": "ssh://git@git.example.com:2222/group/project.git",
+  "gitlabBaseUrl": "https://git.example.com",
+  "projectId": 123,
+  "branch": "main"
+}
+```
+
+payload 生成规则：
+
+- HTTP(S) 地址：`repository.url` 与 `git_http_url` 使用传入地址，`web_url`/`homepage` 去掉 `.git`；
+- SSH 地址：`repository.url` 与 `git_ssh_url` 使用传入地址，HTTP/Web 字段由 `gitlabBaseUrl` + 项目路径派生；
+- `project.path_with_namespace` 至少包含 `namespace/project` 两段，`job` 不参与仓库字段推导；
+- `branch` 与 `ref` 同时传入时，`ref` 必须等于 `refs/heads/{branch}`；
+- `extraPayload` 合并后再次校验，核心仓库字段被改写为不同值时拒绝发送。
+
+**错误**：
+
+| 码 | 场景 |
+|:---|:---|
+| `WEBHOOK_DISABLED` | 环境未开启 `allowWebhookTrigger` |
+| `WEBHOOK_UNSUPPORTED` | 任务无 GitLab 触发器，或 webhook 端点不存在 |
+| `WEBHOOK_BAD_PARAM` | 仓库地址缺失/非法、SSH 缺 `gitlabBaseUrl`、`pathWithNamespace` 不一致、`projectId` 非正整数、`branch`/`ref` 不一致、`extraPayload` 改写核心字段 |
+| `WEBHOOK_AUTH_FAILED` | 401/403（secret 不匹配） |
+| `WEBHOOK_BAD_PAYLOAD` | Jenkins 对 webhook 返回 4xx/5xx |
+| `WEBHOOK_REDIRECT` | 301/302（webhook 地址必须使用 https） |
+| `WEBHOOK_TIMEOUT` | `waitForBuildMs` 内未关联到构建 |
 
 ---
 

@@ -188,7 +188,7 @@ ENTRYPOINT ["node", "dist/index.js", "--transport", "http", "--host", "0.0.0.0",
 | `..._REQUIRE_CONFIRM` | false | 写操作需二次确认令牌 |
 | `..._STRICT_OWN_BUILDS` | false | 只允许停止自己触发的构建 |
 | `..._GITLAB_WEBHOOK_TOKEN` / `..._GITLAB_WEBHOOK_SECRET` | — | GitLab webhook secret |
-| `..._GITLAB_BASE_URL` | — | 仅用于 payload 里的 web_url |
+| `..._GITLAB_BASE_URL` | — | 兼容保留；webhook 仓库地址改由调用参数 `repositoryUrl` / `gitlabBaseUrl` 提供 |
 | `..._LABEL` | — | 环境展示名（如 `开发环境`） |
 | `..._ALIASES` | — | 逗号分隔的别名（如 `开发,dev`），用于模型匹配 |
 
