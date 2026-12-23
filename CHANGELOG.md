@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.3（2026-12-23）
+
+### Webhook 触发参数加固
+- `jenkins_trigger_webhook` 必填 `repositoryUrl` 与 `projectId`，支持 HTTP(S)、`ssh://` 与 `git@host:path` 仓库地址
+- SSH 地址需传调用级 `gitlabBaseUrl`（仅本次调用生效），自动派生 `git_http_url` / `web_url`；不再用 `job` 推导 GitLab 路径，不再默认 `projectId=1`
+- `pathWithNamespace` 可选，传入时必须与 `repositoryUrl` 解析结果一致；`branch` 与 `ref` 同时传入时必须一致
+- `extraPayload` 合并后复检核心仓库字段，不允许改写成与参数不同的值
+- 新增 `WEBHOOK_BAD_PARAM` 错误码；dryRun 输出仓库字段摘要与 `payloadHash`
+- 更新工具参数说明、README、`docs/tools.md` 与 `config.schema.json`
+
 ## 0.1.2（2026-12-09）
 
 - 环境变量支持 `JENKINS_MCP_{ENV}_LABEL` / `JENKINS_MCP_{ENV}_ALIASES`（默认环境为 `JENKINS_MCP_LABEL` / `JENKINS_MCP_ALIASES`）
