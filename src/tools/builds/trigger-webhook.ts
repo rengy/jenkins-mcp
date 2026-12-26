@@ -19,6 +19,11 @@ const inputSchema = z.object({
     .min(1)
     .optional()
     .describe('GitLab Web 根地址；仅当 repositoryUrl 为 SSH 时必填，用于生成 HTTP/Web 地址；仅本次调用生效'),
+  sshRepositoryUrl: z
+    .string()
+    .min(1)
+    .optional()
+    .describe('可选的 SSH clone 地址，用于覆盖自动派生的 git_ssh_url；仓库路径必须与 repositoryUrl 一致'),
   projectId: z.number().int().positive().describe('GitLab 项目 ID，不是 Jenkins job 编号'),
   pathWithNamespace: z
     .string()
@@ -62,6 +67,7 @@ export const triggerWebhookTool: ToolDefinition = {
         job,
         repositoryUrl,
         ...(str(args, 'gitlabBaseUrl') ? { gitlabBaseUrl: str(args, 'gitlabBaseUrl') as string } : {}),
+        ...(str(args, 'sshRepositoryUrl') ? { sshRepositoryUrl: str(args, 'sshRepositoryUrl') as string } : {}),
         projectId,
         ...(str(args, 'ref') ? { ref: str(args, 'ref') as string } : {}),
         ...(str(args, 'branch') ? { branch: str(args, 'branch') as string } : {}),
@@ -85,6 +91,7 @@ export const triggerWebhookTool: ToolDefinition = {
             `repository.url：${String(repository.url ?? '')}`,
             `project.path_with_namespace：${String(project.path_with_namespace ?? '')}`,
             `project.web_url：${String(project.web_url ?? '')}`,
+            `repository.git_ssh_url：${String(repository.git_ssh_url ?? '')}`,
             `ref：${String(payload.ref ?? '')}`,
             `projectId：${String(project.id ?? '')}`,
             `headers：${Object.keys(data.headers ?? {}).join(', ')}`,

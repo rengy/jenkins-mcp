@@ -10,6 +10,7 @@ export interface WebhookOptions {
   job: string;
   repositoryUrl: string;
   gitlabBaseUrl?: string;
+  sshRepositoryUrl?: string;
   projectId: number;
   ref?: string;
   branch?: string;
@@ -131,12 +132,6 @@ function assertProtectedFields(payload: Record<string, unknown>, expected: Recor
       );
     }
   }
-  for (const path of ['project.git_ssh_url', 'repository.git_ssh_url']) {
-    const value = readPath(payload, path);
-    if (value !== undefined && (typeof value !== 'string' || !value.trim())) {
-      throw badParam(`${path} 必须为非空字符串`);
-    }
-  }
 }
 
 export function buildWebhookPayload(
@@ -147,7 +142,7 @@ export function buildWebhookPayload(
   userName: string;
   endpoint: string;
 } {
-  const repository = parseRepositoryUrl(options.repositoryUrl, options.gitlabBaseUrl);
+  const repository = parseRepositoryUrl(options.repositoryUrl, options.gitlabBaseUrl, options.sshRepositoryUrl);
 
   if (options.pathWithNamespace !== undefined) {
     const explicitPath = normalizePathWithNamespace(options.pathWithNamespace);
@@ -186,7 +181,7 @@ export function buildWebhookPayload(
       name: repository.name,
       description: '',
       web_url: repository.webUrl,
-      ...(repository.sshUrl ? { git_ssh_url: repository.sshUrl } : {}),
+      git_ssh_url: repository.sshUrl,
       git_http_url: repository.httpUrl,
       namespace: repository.namespace,
       visibility_level: 0,
@@ -201,7 +196,7 @@ export function buildWebhookPayload(
       url: repository.url,
       description: '',
       homepage: repository.webUrl,
-      ...(repository.sshUrl ? { git_ssh_url: repository.sshUrl } : {}),
+      git_ssh_url: repository.sshUrl,
       git_http_url: repository.httpUrl,
       visibility_level: 0,
     },
@@ -233,17 +228,13 @@ export function buildWebhookPayload(
     'project.web_url': repository.webUrl,
     'project.homepage': repository.webUrl,
     'project.url': repository.url,
+    'project.git_ssh_url': repository.sshUrl,
     'project.git_http_url': repository.httpUrl,
     'repository.name': repository.name,
     'repository.url': repository.url,
     'repository.homepage': repository.webUrl,
+    'repository.git_ssh_url': repository.sshUrl,
     'repository.git_http_url': repository.httpUrl,
-    ...(repository.sshUrl
-      ? {
-          'project.git_ssh_url': repository.sshUrl,
-          'repository.git_ssh_url': repository.sshUrl,
-        }
-      : {}),
   });
 
   const endpoint = `${environment.baseUrl}/project/${options.job

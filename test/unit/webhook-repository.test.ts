@@ -16,7 +16,7 @@ function captureError(fn: () => unknown): unknown {
 }
 
 describe('仓库地址解析', () => {
-  it('HTTP(S) 地址解析仓库路径并生成 Web 地址', () => {
+  it('HTTP(S) 地址解析仓库路径并派生 SSH/Web 地址', () => {
     const parsed = parseRepositoryUrl(HTTP_URL);
     expect(parsed).toMatchObject({
       kind: 'http',
@@ -26,8 +26,8 @@ describe('仓库地址解析', () => {
       namespace: 'team',
       webUrl: 'https://git.example.com/team/app',
       httpUrl: HTTP_URL,
+      sshUrl: 'git@git.example.com:team/app.git',
     });
-    expect(parsed).not.toHaveProperty('sshUrl');
   });
 
   it('HTTP 地址省略 .git 时 Web 地址不带 .git', () => {
@@ -35,6 +35,7 @@ describe('仓库地址解析', () => {
     expect(parsed.pathWithNamespace).toBe('team/app');
     expect(parsed.webUrl).toBe('https://git.example.com/team/app');
     expect(parsed.httpUrl).toBe('https://git.example.com/team/app');
+    expect(parsed.sshUrl).toBe('git@git.example.com:team/app.git');
   });
 
   it('HTTP 地址配合带子路径的 gitlabBaseUrl 时剥离前缀', () => {
@@ -42,6 +43,29 @@ describe('仓库地址解析', () => {
     expect(parsed.pathWithNamespace).toBe('team/app');
     expect(parsed.webUrl).toBe('https://git.example.com/gitlab/team/app');
     expect(parsed.httpUrl).toBe('https://git.example.com/gitlab/team/app.git');
+    expect(parsed.sshUrl).toBe('git@git.example.com:team/app.git');
+  });
+
+  it('HTTP 地址支持调用级 sshRepositoryUrl 覆盖派生 SSH 地址', () => {
+    const explicitSsh = 'ssh://git@git.example.com:2222/team/app.git';
+    expect(parseRepositoryUrl(HTTP_URL, GITLAB_BASE, explicitSsh)).toMatchObject({
+      kind: 'http',
+      url: HTTP_URL,
+      httpUrl: HTTP_URL,
+      sshUrl: explicitSsh,
+    });
+  });
+
+  it('sshRepositoryUrl 必须是 SSH 地址且仓库路径与 repositoryUrl 一致', () => {
+    expect(
+      captureError(() => parseRepositoryUrl(HTTP_URL, undefined, 'https://git.example.com/team/app.git')),
+    ).toMatchObject({ code: 'WEBHOOK_BAD_PARAM' });
+    expect(captureError(() => parseRepositoryUrl(HTTP_URL, undefined, ''))).toMatchObject({
+      code: 'WEBHOOK_BAD_PARAM',
+    });
+    expect(
+      captureError(() => parseRepositoryUrl(HTTP_URL, undefined, 'git@git.example.com:team/other.git')),
+    ).toMatchObject({ code: 'WEBHOOK_BAD_PARAM' });
   });
 
   it('SSH URL 需要 gitlabBaseUrl 并派生 HTTP/Web 字段', () => {

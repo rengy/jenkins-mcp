@@ -519,6 +519,7 @@
 | `job` | string | — | 必填；Jenkins 任务 fullName，仅用于拼接 webhook 端点 |
 | `repositoryUrl` | string | — | 必填；当前被推送仓库的 Git clone 地址（HTTP(S)/SSH），原样写入 `repository.url` 并解析仓库路径 |
 | `gitlabBaseUrl` | string | — | `repositoryUrl` 为 SSH 时必填；GitLab Web 根地址，仅本次调用生效 |
+| `sshRepositoryUrl` | string | — | 可选；SSH clone 地址，覆盖自动派生的 `git_ssh_url`，仓库路径必须与 `repositoryUrl` 一致 |
 | `projectId` | number | — | 必填；GitLab 项目 ID |
 | `pathWithNamespace` | string | 由 `repositoryUrl` 解析 | GitLab 项目路径；传入时必须与解析结果一致 |
 | `branch` | string | `master` | 当前仓库分支；与 `ref` 同时传入时须一致 |
@@ -556,8 +557,9 @@ SSH 地址示例：
 
 payload 生成规则：
 
-- HTTP(S) 地址：`repository.url` 与 `git_http_url` 使用传入地址，`web_url`/`homepage` 去掉 `.git`；
-- SSH 地址：`repository.url` 与 `git_ssh_url` 使用传入地址，HTTP/Web 字段由 `gitlabBaseUrl` + 项目路径派生；
+- HTTP(S) 地址：`repository.url` 与 `git_http_url` 使用传入地址，`web_url`/`homepage` 去掉 `.git`；`git_ssh_url` 默认按 `git@<host>:<path>.git` 派生，可由 `sshRepositoryUrl` 覆盖；
+- SSH 地址：`repository.url` 与 `git_ssh_url` 使用传入地址（`sshRepositoryUrl` 可覆盖 `git_ssh_url`），HTTP/Web 字段由 `gitlabBaseUrl` + 项目路径派生；
+- `project.git_ssh_url` 与 `repository.git_ssh_url` 始终存在且为非空地址（gitlab-plugin 的 CauseData 要求 sourceRepoSshUrl 非空）；
 - `project.path_with_namespace` 至少包含 `namespace/project` 两段，`job` 不参与仓库字段推导；
 - `branch` 与 `ref` 同时传入时，`ref` 必须等于 `refs/heads/{branch}`；
 - `extraPayload` 合并后再次校验，核心仓库字段被改写为不同值时拒绝发送。
@@ -568,7 +570,7 @@ payload 生成规则：
 |:---|:---|
 | `WEBHOOK_DISABLED` | 环境未开启 `allowWebhookTrigger` |
 | `WEBHOOK_UNSUPPORTED` | 任务无 GitLab 触发器，或 webhook 端点不存在 |
-| `WEBHOOK_BAD_PARAM` | 仓库地址缺失/非法、SSH 缺 `gitlabBaseUrl`、`pathWithNamespace` 不一致、`projectId` 非正整数、`branch`/`ref` 不一致、`extraPayload` 改写核心字段 |
+| `WEBHOOK_BAD_PARAM` | 仓库地址缺失/非法、SSH 缺 `gitlabBaseUrl`、`sshRepositoryUrl` 非法或路径不一致、`pathWithNamespace` 不一致、`projectId` 非正整数、`branch`/`ref` 不一致、`extraPayload` 改写核心字段 |
 | `WEBHOOK_AUTH_FAILED` | 401/403（secret 不匹配） |
 | `WEBHOOK_BAD_PAYLOAD` | Jenkins 对 webhook 返回 4xx/5xx |
 | `WEBHOOK_REDIRECT` | 301/302（webhook 地址必须使用 https） |

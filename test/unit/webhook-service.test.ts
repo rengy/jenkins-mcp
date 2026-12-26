@@ -99,7 +99,8 @@ describe('payload 构造', () => {
     expect(project.default_branch).toBe('master');
     expect(repository.url).toBe(REPO_URL);
     expect(repository.git_http_url).toBe(REPO_URL);
-    expect(repository).not.toHaveProperty('git_ssh_url');
+    expect(repository.git_ssh_url).toBe('git@git.example.com:team/app.git');
+    expect(project.git_ssh_url).toBe('git@git.example.com:team/app.git');
   });
 
   it('按 repositoryUrl 生成仓库字段，与 Jenkins job 路径解耦', () => {
@@ -118,11 +119,13 @@ describe('payload 构造', () => {
     expect(repository.url).toBe('https://git.fzyun.io/media/bdc/mbd/cicd/public/elastic-stack.git');
     expect(repository.name).toBe('elastic-stack');
     expect(repository.homepage).toBe('https://git.fzyun.io/media/bdc/mbd/cicd/public/elastic-stack');
+    expect(repository.git_ssh_url).toBe('git@git.fzyun.io:media/bdc/mbd/cicd/public/elastic-stack.git');
     expect(project.name).toBe('elastic-stack');
     expect(project.namespace).toBe('media/bdc/mbd/cicd/public');
     expect(project.path_with_namespace).toBe('media/bdc/mbd/cicd/public/elastic-stack');
     expect(project.web_url).toBe('https://git.fzyun.io/media/bdc/mbd/cicd/public/elastic-stack');
     expect(project.git_http_url).toBe('https://git.fzyun.io/media/bdc/mbd/cicd/public/elastic-stack.git');
+    expect(project.git_ssh_url).toBe('git@git.fzyun.io:media/bdc/mbd/cicd/public/elastic-stack.git');
     expect(project.url).toBe('https://git.fzyun.io/media/bdc/mbd/cicd/public/elastic-stack.git');
     expect(project.default_branch).toBe('8.0');
     expect(payload.project_id).toBe(1696);
@@ -136,8 +139,34 @@ describe('payload 构造', () => {
     const project = payload.project as Record<string, unknown>;
     expect(repository.url).toBe(REPO_URL_NO_GIT);
     expect(repository.git_http_url).toBe(REPO_URL_NO_GIT);
+    expect(repository.git_ssh_url).toBe('git@git.example.com:team/app.git');
     expect(project.web_url).toBe(REPO_URL_NO_GIT);
     expect(project.path_with_namespace).toBe('team/app');
+    expect(project.git_ssh_url).toBe('git@git.example.com:team/app.git');
+  });
+
+  it('HTTP 地址支持 sshRepositoryUrl 覆盖自动派生的 SSH 地址', () => {
+    const explicitSsh = 'ssh://git@git.example.com:2222/team/app.git';
+    const { payload } = buildWebhookPayload(webhookOptions({ sshRepositoryUrl: explicitSsh }), environment);
+    const repository = payload.repository as Record<string, unknown>;
+    const project = payload.project as Record<string, unknown>;
+    expect(repository.url).toBe(REPO_URL);
+    expect(repository.git_http_url).toBe(REPO_URL);
+    expect(repository.git_ssh_url).toBe(explicitSsh);
+    expect(project.git_ssh_url).toBe(explicitSsh);
+  });
+
+  it('sshRepositoryUrl 必须为 SSH 地址且路径与 repositoryUrl 一致', () => {
+    expect(
+      captureError(() =>
+        buildWebhookPayload(webhookOptions({ sshRepositoryUrl: 'https://git.example.com/team/app.git' }), environment),
+      ),
+    ).toMatchObject({ code: 'WEBHOOK_BAD_PARAM' });
+    expect(
+      captureError(() =>
+        buildWebhookPayload(webhookOptions({ sshRepositoryUrl: 'git@git.example.com:team/other.git' }), environment),
+      ),
+    ).toMatchObject({ code: 'WEBHOOK_BAD_PARAM' });
   });
 
   it('SSH 地址生成 HTTP/Web 派生字段', () => {
@@ -226,6 +255,19 @@ describe('payload 构造', () => {
         buildWebhookPayload(webhookOptions({ extraPayload: { repository: { url: '' } } }), environment),
       ),
     ).toMatchObject({ code: 'WEBHOOK_BAD_PARAM' });
+    expect(
+      captureError(() =>
+        buildWebhookPayload(webhookOptions({ extraPayload: { repository: { git_ssh_url: '' } } }), environment),
+      ),
+    ).toMatchObject({ code: 'WEBHOOK_BAD_PARAM' });
+    expect(
+      captureError(() =>
+        buildWebhookPayload(
+          webhookOptions({ extraPayload: { project: { git_ssh_url: 'git@host:other/app.git' } } }),
+          environment,
+        ),
+      ),
+    ).toMatchObject({ code: 'WEBHOOK_BAD_PARAM' });
   });
 
   it('非法仓库地址返回 WEBHOOK_BAD_PARAM', () => {
@@ -265,6 +307,17 @@ describe('工具 schema', () => {
     const schema = triggerWebhookTool.inputSchema;
     expect(schema.safeParse({ job: 'team/app' }).success).toBe(false);
     expect(schema.safeParse({ job: 'team/app', repositoryUrl: REPO_URL, projectId: 7 }).success).toBe(true);
+    expect(
+      schema.safeParse({
+        job: 'team/app',
+        repositoryUrl: REPO_URL,
+        projectId: 7,
+        sshRepositoryUrl: 'git@git.example.com:team/app.git',
+      }).success,
+    ).toBe(true);
+    expect(
+      schema.safeParse({ job: 'team/app', repositoryUrl: REPO_URL, projectId: 7, sshRepositoryUrl: 123 }).success,
+    ).toBe(false);
     expect(schema.safeParse({ job: 'team/app', repositoryUrl: REPO_URL, projectId: 0 }).success).toBe(false);
   });
 });
@@ -285,7 +338,10 @@ describe('webhook 触发', () => {
     expect(result.method).toBe('POST');
     expect(result.headers?.['X-Gitlab-Event']).toBe('Push Hook');
     expect(result.payload?.ref).toBe('refs/heads/master');
-    expect(result.payload?.repository).toMatchObject({ url: REPO_URL });
+    expect(result.payload?.repository).toMatchObject({
+      url: REPO_URL,
+      git_ssh_url: 'git@git.example.com:team/app.git',
+    });
     expect(result.payloadHash).toMatch(/^sha256:/);
   });
 
