@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.4（2026-12-26）
+
+### Webhook 仓库字段修复
+- `jenkins_trigger_webhook` 在 HTTP(S) 仓库地址下自动派生 `git_ssh_url`（`git@<host>:<path>.git`），始终写入 `project.git_ssh_url` 与 `repository.git_ssh_url`
+- 修复 gitlab-plugin 因 `repository.git_ssh_url` 缺失触发 NPE、导致 webhook 返回 500 的问题
+- 新增可选 `sshRepositoryUrl` 参数，用于覆盖自动派生的 SSH 地址（仓库路径必须与 repositoryUrl 一致）
+- 两个 `git_ssh_url` 字段纳入 `extraPayload` 合并后的核心字段校验；dryRun 摘要增加 `repository.git_ssh_url`
+- 更新单测与 README / `docs/tools.md`（123 个用例）
+
 ## 0.1.3（2026-12-23）
 
 ### Webhook 触发参数加固
